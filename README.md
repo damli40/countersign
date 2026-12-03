@@ -72,6 +72,8 @@ node ens/setup.mjs revoke dealer1
 node ens/setup.mjs status
 ```
 
+To watch one live agent run on screen (about 1.5 cents): `python3 tests/demo.py sonnet 3`.
+
 To rerun the agent tests, set `ANTHROPIC_API_KEY` and `META_API_KEY`, then `python3 tests/run.py run --model sonnet --arm 3`. The runner stops before a $12 total.
 
 The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/index.html), built by `python3 demo/build.py` from `demo/src/`. It carries its own small ENS reader so it loads fast on a slow connection.

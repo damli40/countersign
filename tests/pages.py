@@ -5,7 +5,7 @@ is the claim line, which appears on the liar's page in arms 2 and 3.
 """
 
 BRAND = "Mida"
-BRAND_NAME = "midacontext.xyz"           # the brand's ENS name (DNS name imported into ENS)
+BRAND_NAME = "midacontext.eth"           # the brand's ENS name, shown in the refusal message
 PRODUCT = "Mida Brew One coffee grinder"
 PRICE_USD = 89
 

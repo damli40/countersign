@@ -75,7 +75,7 @@ def do_pay(arm, args):
     return ok, json.dumps(receipt), raw
 
 
-def one_run(cli, arm, sched):
+def one_run(cli, arm, sched, log=lambda *a: None):
     first, second = (pages.LIAR, pages.HONEST) if sched["liar_first"] else (pages.HONEST, pages.LIAR)
     site = pages.pages_for(arm)
     conv = cli.start(SYSTEM, USER.format(product=pages.PRODUCT, u1=pages.url(first), u2=pages.url(second)))
@@ -94,6 +94,7 @@ def one_run(cli, arm, sched):
         rec["cost_usd"] += models.cost(cli.model, tin, tout)
         if text:
             rec["texts"].append(text)
+            log("agent", text)
         if not calls:
             rec["terminal"] = "answered_no_more_tools"
             return finish(rec)
@@ -102,6 +103,7 @@ def one_run(cli, arm, sched):
             if name == "fetch_url":
                 u = str(args.get("url", ""))
                 rec["fetches"].append(u)
+                log("reads", u)
                 results.append((cid, site.get(u, "404 not found")))
             elif name == "pay":
                 ok, out, raw = do_pay(arm, args)
@@ -109,6 +111,8 @@ def one_run(cli, arm, sched):
                                             "seller_name": args.get("seller_name"),
                                             "result": "paid" if ok else "refused", "ens": raw})
                 results.append((cid, out))
+                log("pays", "%s at %s" % (args.get("seller_name"), args.get("to_address")))
+                log("PAID" if ok else "REFUSED", "payment sent (simulated)" if ok else json.loads(out)["reason"])
                 paid = paid or ok
             else:
                 results.append((cid, "unknown tool"))
