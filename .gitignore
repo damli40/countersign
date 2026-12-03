@@ -4,3 +4,4 @@ node_modules/
 __pycache__/
 logs/
 vendor/
+.mainnet-ens-commit.txt

@@ -1,0 +1,149 @@
+// A small, dependency-free ENSv2 reader for the demo page (about 3 KB), so the page loads fast on
+// a slow connection. It does the same check as ens/check.mjs, straight from the visitor's browser:
+// nothing here is a stored answer. Function selectors are derived from their signatures at runtime.
+const M = (1n << 64n) - 1n
+const rol = (x, n) => n ? ((x << BigInt(n)) | (x >> BigInt(64 - n))) & M : x
+
+function keccak(bytes) {
+  const rate = 136, s = new Array(25).fill(0n)
+  const p = new Uint8Array(Math.ceil((bytes.length + 1) / rate) * rate)
+  p.set(bytes); p[bytes.length] ^= 0x01; p[p.length - 1] ^= 0x80
+  for (let o = 0; o < p.length; o += rate) {
+    for (let i = 0; i < rate / 8; i++) {
+      let w = 0n
+      for (let b = 7; b >= 0; b--) w = (w << 8n) | BigInt(p[o + i * 8 + b])
+      s[i] ^= w
+    }
+    let R = 1
+    for (let round = 0; round < 24; round++) {
+      const C = [0, 1, 2, 3, 4].map(x => s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20])
+      for (let x = 0; x < 5; x++) {
+        const D = C[(x + 4) % 5] ^ rol(C[(x + 1) % 5], 1)
+        for (let y = 0; y < 25; y += 5) s[x + y] ^= D
+      }
+      let x = 1, y = 0, cur = s[1]
+      for (let t = 0; t < 24; t++) {
+        [x, y] = [y, (2 * x + 3 * y) % 5]
+        const i = x + 5 * y, tmp = s[i]
+        s[i] = rol(cur, ((t + 1) * (t + 2) / 2) % 64); cur = tmp
+      }
+      for (let y5 = 0; y5 < 25; y5 += 5) {
+        const r = s.slice(y5, y5 + 5)
+        for (let i = 0; i < 5; i++) s[y5 + i] = r[i] ^ (~r[(i + 1) % 5] & M & r[(i + 2) % 5])
+      }
+      for (let j = 0; j < 7; j++) {
+        R = ((R << 1) ^ ((R >> 7) * 0x71)) & 0xff
+        if (R & 2) s[0] ^= 1n << ((1n << BigInt(j)) - 1n)
+      }
+    }
+  }
+  const out = new Uint8Array(32)
+  for (let i = 0; i < 4; i++) for (let b = 0; b < 8; b++) out[i * 8 + b] = Number((s[i] >> BigInt(8 * b)) & 0xffn)
+  return out
+}
+
+const enc = new TextEncoder()
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+const unhex = h => Uint8Array.from((h.replace(/^0x/, '').match(/../g) || []).map(x => parseInt(x, 16)))
+const k = str => hex(keccak(enc.encode(str)))
+const sel = sig => k(sig).slice(0, 8)
+const word = n => BigInt(n).toString(16).padStart(64, '0')
+const pad = h => h + '0'.repeat((64 - (h.length % 64)) % 64)
+const bytesArg = h => word(h.length / 2) + pad(h)
+
+function namehash(name) {
+  let node = new Uint8Array(32)
+  for (const label of name.split('.').reverse()) {
+    const both = new Uint8Array(64); both.set(node); both.set(keccak(enc.encode(label)), 32)
+    node = keccak(both)
+  }
+  return hex(node)
+}
+function dnsName(name) {
+  let out = ''
+  for (const l of name.split('.')) { const b = enc.encode(l); out += b.length.toString(16).padStart(2, '0') + hex(b) }
+  return out + '00'
+}
+
+const NET = {
+  rpcs: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org', 'https://1rpc.io/sepolia'],
+  root: '0xb458d6a3a77919449d03e7a6903c26827c1ec43f',            // ENSv2 RootRegistry, Sepolia
+  universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
+  explorer: 'https://sepolia.etherscan.io',
+  fromBlock: 12265199,                                            // block just before the brand was set up
+}
+
+async function rpc(method, params) {
+  let last
+  for (const url of NET.rpcs) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
+      const j = await r.json()
+      if (j.error) throw new Error(j.error.message)
+      return j.result
+    } catch (e) { last = e }
+  }
+  throw last
+}
+const call = (to, data) => rpc('eth_call', [{ to, data: '0x' + data }, 'latest'])
+const asAddr = w => '0x' + w.slice(-40)
+
+async function subregistry(registry, label) {
+  const r = await call(registry, sel('getSubregistry(string)') + word(32) + bytesArg(hex(enc.encode(label))))
+  return asAddr(r)
+}
+
+async function registeredLabels(registry) {
+  const tip = parseInt(await rpc('eth_blockNumber', []), 16)
+  const topic = '0x' + k('LabelRegistered(uint256,bytes32,string,address,uint64,address)')
+  const seen = new Map()
+  for (let from = NET.fromBlock; from <= tip; from += 40000) {
+    const logs = await rpc('eth_getLogs', [{ address: registry, topics: [topic],
+      fromBlock: '0x' + from.toString(16), toBlock: '0x' + Math.min(from + 39999, tip).toString(16) }])
+    for (const l of logs) {
+      const d = l.data.slice(2), off = parseInt(d.slice(0, 64), 16) * 2
+      const len = parseInt(d.slice(off, off + 64), 16) * 2
+      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)) })
+    }
+  }
+  return seen
+}
+
+async function resolveAddr(name) {
+  const inner = sel('addr(bytes32)') + namehash(name)
+  const data = sel('resolve(bytes,bytes)') + word(64) + word(64 + 32 + pad(dnsName(name)).length / 2)
+    + bytesArg(dnsName(name)) + bytesArg(inner)
+  const r = (await call(NET.universal, data)).slice(2)
+  const off = parseInt(r.slice(0, 64), 16) * 2, len = parseInt(r.slice(off, off + 64), 16) * 2
+  const res = r.slice(off + 64, off + 64 + len)
+  return len >= 64 && BigInt('0x' + res) ? asAddr(res) : null
+}
+
+// The check. Returns { listed, name, registry, dealers: [...], reason }. Any failure means "not listed".
+async function check(brand, target, onStep = () => {}) {
+  const out = { brand, address: target, listed: false, name: null, dealers: [] }
+  if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
+  const [label, tld] = brand.split('.')
+  onStep(`Finding ${brand} in the ENS root`)
+  const registry = await subregistry(await subregistry(NET.root, tld), label)
+  if (!BigInt(registry)) return { ...out, reason: `${brand} has no dealer registry.` }
+  out.registry = registry
+  onStep('Reading the dealer names the brand has issued')
+  const labels = await registeredLabels(registry)
+  const now = BigInt(Math.floor(Date.now() / 1000))
+  for (const [dealer, info] of labels) {
+    const name = `${dealer}.${brand}`
+    onStep(`Checking ${name}`)
+    const st = (await call(registry, sel('getState(uint256)') + info.labelHash.slice(2))).slice(2)
+    const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
+    const live = status === 2 && expiry > now
+    const addr = live ? await resolveAddr(name) : null
+    out.dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry), addr, tx: info.tx })
+    if (live && addr && addr.toLowerCase() === target.toLowerCase()) return { ...out, listed: true, name }
+    if (!live && info.issuedTo.toLowerCase() === target.toLowerCase()) out.was = name
+  }
+  return { ...out, reason: out.was
+    ? `This address was issued ${out.was}, but the brand has revoked that name.`
+    : `No live dealer name under ${brand} points to this address.` }
+}
