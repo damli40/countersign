@@ -4,6 +4,11 @@
 //   node ens/setup.mjs issue <dealer> <address> [days]   <dealer>.<brand> -> address (live dealer)
 //   node ens/setup.mjs revoke <dealer>                   unregister: the name stops resolving at once
 //   node ens/setup.mjs status
+//   node ens/setup.mjs list <label>                      a new claim list: <label>.<brand> with its own registry
+//   node ens/setup.mjs grant-ops                         give the everyday key (OPS_KEY) issue + revoke rights only
+//
+// Flags: --list <name> issues or revokes in that list (default: the brand itself);
+//        --as ops signs with OPS_KEY, the limited everyday key, instead of the admin key.
 //
 // NETWORK=sepolia (default) or mainnet. The signing key is read from .env (BRAND_OWNER_KEY) and
 // never printed. Dealer names are issued with no roles: the dealer cannot transfer the name or
@@ -12,26 +17,24 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs'
 import { createPublicClient, createWalletClient, http, parseAbi, keccak256, toHex, erc20Abi,
   encodeFunctionData } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import { NETWORKS, ALL_ROLES, STATUS, BRAND_FILE, dnsEncode } from './config.mjs'
+import { NETWORKS, ALL_ROLES, STATUS, BRAND_FILE, dnsEncode, regAbi, findRegistry, ZERO,
+  ROLE_REGISTRAR, ROLE_UNREGISTER, ROLE_SET_ADDR } from './config.mjs'
 
 const env = Object.fromEntries(readFileSync(new URL('../.env', import.meta.url), 'utf8')
   .split('\n').filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()]))
 const NET = NETWORKS[process.env.NETWORK || 'sepolia']
-const account = privateKeyToAccount(env.BRAND_OWNER_KEY)
+const flag = n => { const i = process.argv.indexOf('--' + n); return i > -1 ? process.argv.splice(i, 2)[1] : null }
+const AS = flag('as'), LIST = flag('list')
+if (AS && AS !== 'ops') throw new Error('--as takes only: ops')
+const account = privateKeyToAccount(AS === 'ops' ? env.OPS_KEY : env.BRAND_OWNER_KEY)
 const pub = createPublicClient({ chain: NET.chain, transport: http(NET.rpc) })
 const wallet = createWalletClient({ account, chain: NET.chain, transport: http(NET.rpc) })
 
 const factoryAbi = parseAbi(['function deployProxy(address implementation, uint256 salt, bytes data) returns (address)'])
-const regAbi = parseAbi([
-  'function initialize((address account, uint256 roleBitmap)[] grants)',
-  'function register(string label, address owner, address registry, address resolver, uint256 roleBitmap, uint64 expiry) returns (uint256)',
-  'function unregister(uint256 anyId)',
-  'function getState(uint256 anyId) view returns ((uint8 status, uint64 expiry, address latestOwner, uint256 tokenId, uint256 resource))',
-  'event LabelRegistered(uint256 indexed tokenId, bytes32 indexed labelHash, string label, address owner, uint64 expiry, address indexed sender)',
-])
 const resAbi = parseAbi([
   'function initialize((address account, uint256 roleBitmap)[] grants, bytes[] calls)',
   'function setAddress(bytes name, uint256 coinType, bytes addressBytes)',
+  'function grantRootRoles(uint256 roleBitmap, address account) returns (bool)',
 ])
 const registrarAbi = parseAbi([
   'function isAvailable(string label) view returns (bool)',
@@ -98,24 +101,64 @@ async function cmdBrand(label, days = 28) {
   console.log(JSON.stringify(out, null, 2))
 }
 
-async function cmdIssue(dealer, address, days = 90) {
-  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
-  const expiry = BigInt(Math.floor(Date.now() / 1000)) + BigInt(days) * DAY
-  // roleBitmap 0: the dealer gets no roles, so it cannot transfer the name or repoint it.
-  await send(`issue ${dealer}.${b.brand}`, { address: b.registry, abi: regAbi, functionName: 'register',
-    args: [dealer, address, '0x0000000000000000000000000000000000000000', b.resolver, 0n, expiry] })
-  await send(`addr ${dealer}.${b.brand} -> ${address}`, { address: b.resolver, abi: resAbi, functionName: 'setAddress',
-    args: [dnsEncode(`${dealer}.${b.brand}`), 60n, address] })
+// Which list are we working in? The brand itself by default, or --list repair.midacontext.eth.
+async function target(b) {
+  const name = (LIST || b.brand).toLowerCase()
+  const registry = LIST ? await findRegistry(pub, NET, name) : b.registry
+  if (registry === ZERO) throw new Error(name + ' has no registry: create it with "list" first')
+  return { name, registry }
 }
 
-async function cmdRevoke(dealer) {
+async function cmdIssue(member, address, days = 90) {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), t = await target(b)
+  const expiry = BigInt(Math.floor(Date.now() / 1000)) + BigInt(days) * DAY
+  // roleBitmap 0: the member gets no roles, so it cannot transfer the name or repoint it.
+  await send(`issue ${member}.${t.name}`, { address: t.registry, abi: regAbi, functionName: 'register',
+    args: [member, address, ZERO, b.resolver, 0n, expiry] })
+  await send(`addr ${member}.${t.name} -> ${address}`, { address: b.resolver, abi: resAbi, functionName: 'setAddress',
+    args: [dnsEncode(`${member}.${t.name}`), 60n, address] })
+}
+
+async function cmdRevoke(member) {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), t = await target(b)
+  await send(`revoke ${member}.${t.name}`, { address: t.registry, abi: regAbi, functionName: 'unregister',
+    args: [BigInt(keccak256(toHex(member)))] })
+}
+
+// A new claim list under the brand, for example repair.midacontext.eth = "authorized repair partner".
+// It is a name in the brand's registry that carries its own registry for its members.
+async function cmdList(label, days = 365) {
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
-  await send(`revoke ${dealer}.${b.brand}`, { address: b.registry, abi: regAbi, functionName: 'unregister',
-    args: [BigInt(keccak256(toHex(dealer)))] })
+  const name = `${label}.${b.brand}`
+  const { result: registry } = await send(`deploy registry for ${name}`, { address: NET.factory, abi: factoryAbi, functionName: 'deployProxy',
+    args: [NET.userRegistryImpl, saltFor('registry', name), encodeFunctionData({ abi: regAbi, functionName: 'initialize',
+      args: [[{ account: account.address, roleBitmap: ALL_ROLES }]] })] })
+  await send(`register list ${name}`, { address: b.registry, abi: regAbi, functionName: 'register',
+    args: [label, account.address, registry, b.resolver, 0n, BigInt(Math.floor(Date.now() / 1000)) + BigInt(days) * DAY] })
+  console.log(JSON.stringify({ list: name, registry }))
+}
+
+// Split the power. The admin key (ideally a multisig) keeps every role. The everyday key gets only:
+// register and unregister names in one list, and set address records on the resolver.
+// It cannot grant roles, change the resolver, upgrade the registry or touch other lists.
+async function cmdGrantOps() {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), t = await target(b)
+  const ops = env.OPS_ADDRESS
+  if (!ops) throw new Error('OPS_ADDRESS missing in .env')
+  await send(`grant issue+revoke on ${t.name} to ${ops}`, { address: t.registry, abi: regAbi, functionName: 'grantRootRoles',
+    args: [ROLE_REGISTRAR | ROLE_UNREGISTER, ops] })
+  if (!(await pub.readContract({ address: b.resolver, abi: regAbi, functionName: 'hasRootRoles', args: [ROLE_SET_ADDR, ops] })))
+    await send(`grant set-address on the resolver to ${ops}`, { address: b.resolver, abi: resAbi, functionName: 'grantRootRoles',
+      args: [ROLE_SET_ADDR, ops] })
+  if (await pub.getBalance({ address: ops }) < 5n * 10n ** 15n) {
+    const hash = await wallet.sendTransaction({ to: ops, value: 2n * 10n ** 16n })
+    await pub.waitForTransactionReceipt({ hash })
+    console.log('sent 0.02 ETH for gas to the everyday key: ' + hash)
+  }
 }
 
 async function cmdStatus() {
-  console.log('brand owner', account.address, 'balance', Number(await pub.getBalance({ address: account.address })) / 1e18, 'ETH')
+  console.log('signer', account.address, 'balance', Number(await pub.getBalance({ address: account.address })) / 1e18, 'ETH')
   console.log('USDC', Number(await pub.readContract({ address: NET.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [account.address] })) / 1e6)
   if (!existsSync(BRAND_FILE)) return console.log('no brand yet')
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
@@ -128,6 +171,6 @@ async function cmdStatus() {
 
 const [cmd, ...a] = process.argv.slice(2)
 const run = { brand: () => cmdBrand(a[0], a[1] && Number(a[1])), issue: () => cmdIssue(a[0], a[1], a[2] && Number(a[2])),
-  revoke: () => cmdRevoke(a[0]), status: cmdStatus }[cmd]
-if (!run) { console.error('usage: brand <label> | issue <dealer> <address> | revoke <dealer> | status'); process.exit(2) }
+  revoke: () => cmdRevoke(a[0]), status: cmdStatus, list: () => cmdList(a[0]), 'grant-ops': cmdGrantOps }[cmd]
+if (!run) { console.error('usage: brand <label> | list <label> | issue <member> <address> | revoke <member> | grant-ops | status   [--list name] [--as ops]'); process.exit(2) }
 run().catch(e => { console.error(String(e.shortMessage || e.message).split('\n').slice(0, 6).join('\n')); process.exit(3) })

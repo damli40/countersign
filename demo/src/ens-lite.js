@@ -130,16 +130,19 @@ const cache = new Map()
 async function dealerList(brand, onStep) {
   const hit = cache.get(brand)
   if (hit && Date.now() - hit.at < 30000) return hit
-  const [label, tld] = brand.split('.')
   onStep(`Finding ${brand} in the ENS root`)
-  const registry = await subregistry(await subregistry(NET.root, tld), label)
-  if (!BigInt(registry)) return { registry: null, dealers: [] }
+  let registry = NET.root                      // walk down from the root: eth, then the issuer, then the list
+  for (const label of brand.split('.').reverse()) {
+    registry = await subregistry(registry, label)
+    if (!BigInt(registry)) return { registry: null, dealers: [] }
+  }
   onStep('Reading the dealer names the brand has issued')
   const labels = await registeredLabels(registry)
   const now = BigInt(Math.floor(Date.now() / 1000)), dealers = []
   for (const [dealer, info] of labels) {
     const name = `${dealer}.${brand}`
     onStep(`Checking ${name}`)
+    if (BigInt(await subregistry(registry, dealer))) continue   // a member with its own registry is another list, not a payee
     const st = (await call(registry, sel('getState(uint256)') + info.labelHash.slice(2))).slice(2)
     const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
     const live = status === 2 && expiry > now
@@ -156,7 +159,7 @@ async function check(brand, target, onStep = () => {}) {
   const out = { brand, address: target, listed: false, name: null, dealers: [] }
   if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
   const list = await dealerList(brand, onStep)
-  if (!list.registry) return { ...out, reason: `${brand} has no dealer registry.` }
+  if (!list.registry) return { ...out, reason: `${brand} has no list in ENS.` }
   out.registry = list.registry; out.dealers = list.dealers
   const t = target.toLowerCase()
   const live = list.dealers.find(d => d.live && d.addr && d.addr.toLowerCase() === t)
@@ -164,5 +167,5 @@ async function check(brand, target, onStep = () => {}) {
   const was = list.dealers.find(d => !d.live && d.issuedTo.toLowerCase() === t)
   return { ...out, reason: was
     ? `This address was issued ${was.name}, but the brand has revoked that name.`
-    : `No live dealer name under ${brand} points to this address.` }
+    : `No live name under ${brand} points to this address.` }
 }

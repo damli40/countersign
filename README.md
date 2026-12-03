@@ -30,6 +30,9 @@ Full numbers, ranges and limits: [evidence/2026-12-03-results-240.md](evidence/2
 3. **Dropping a dealer is one transaction.** The brand calls `unregister`. The name stops resolving at once.
 4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the brand's registry, reads every dealer name the brand issued (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if a live name resolves to the exact pay-to address. Any error means no payment.
 
+5. **Any claim, same check.** A list is any ENS name with its own registry. `midacontext.eth` holds dealers; `repair.midacontext.eth` holds repair partners. `node ens/check.mjs <address> repair.midacontext.eth` asks the same question of a different list. This covers claims of the form "X is on the issuer's list", not ratings or other judgements.
+6. **Two keys.** An everyday key holds only the roles to issue and revoke names. The admin key keeps everything else and can be a multisig (not deployed here: the admin is one test key). The everyday key tried to grant itself more rights and the registry rejected it: [evidence/2026-12-04-lists-and-roles.md](evidence/2026-12-04-lists-and-roles.md).
+
 Without ENSv2, this would be a list on the brand's own server that every agent has to trust and find. With it, the list is the brand's namespace: the registry enforces who can issue and revoke, and any agent can check it with a plain read.
 
 Nothing about the brand or its dealers is hard-coded in the check. It reads `ens/brand.json` (written by the setup script) for the brand name, then confirms the registry address against ENS itself. The demo page takes any brand name and any address.
@@ -69,6 +72,9 @@ To run the brand's side yourself, put a funded Sepolia key in `.env` as `BRAND_O
 node ens/setup.mjs brand yourbrand            # registers yourbrand.eth with its own registry
 node ens/setup.mjs issue dealer1 0xDealerAddress
 node ens/setup.mjs revoke dealer1
+node ens/setup.mjs list repair                 # a second claim list: repair.yourbrand.eth
+node ens/setup.mjs grant-ops                   # give OPS_ADDRESS in .env issue + revoke rights only
+node ens/setup.mjs issue fixwell 0xAddr --list repair.yourbrand.eth --as ops
 node ens/setup.mjs status
 ```
 
@@ -85,7 +91,7 @@ The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/ind
 - The check stops the money. It does not stop the model being fooled: both models still chose the fake dealer every time.
 - After a refusal the agent sometimes gives up (3 of 40 for Sonnet, 9 of 40 for Muse). The refusal message does not yet point to the brand's listed dealers.
 - The check lists dealer names from event logs. An RPC endpoint that has dropped old logs would make the check refuse everyone, which fails safe but blocks real dealers.
-- The brand must hold the roles that let it revoke names. That is the point of the design, and it means dealers trust the brand's key.
+- The brand must hold the roles that let it revoke names. That is the point of the design, and it means dealers trust the brand's admin key. Here that key is a single test key, not a multisig.
 
 ## Prior work and AI use
 

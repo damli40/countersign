@@ -75,10 +75,12 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 <div id="out" aria-live="polite"><p style="color:var(--mute);margin:0">Press Pay. Your browser asks ENS on Sepolia, live. No wallet.</p></div>
 
 <form id="f">
-  <div><label for="b">Brand</label><input id="b" value="midacontext.eth" autocomplete="off" spellcheck="false"></div>
+  <div><label for="b">List (any ENS name)</label><input id="b" value="midacontext.eth" autocomplete="off" spellcheck="false"></div>
   <div><label for="a">Any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
   <button>Check</button>
 </form>
+
+<p class="note">The same check works for any claim. The brand keeps a second list, <span class="mono">repair.midacontext.eth</span>, for its repair partners: <a href="#" id="ex">check Fixwell against it</a>, then against the dealer list.</p>
 
 <h2 id="results">Money that reached the fake dealer</h2>
 <div style="overflow-x:auto"><table>
@@ -93,6 +95,7 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 <ol>
 <li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
 <li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
+<li>Two keys, two jobs. An everyday key can only issue and revoke names. The admin key keeps every other power and can be a multisig. The everyday key <a href="__REPO__/blob/main/evidence/2026-12-04-lists-and-roles.md">tried to grant itself more and was rejected</a>.</li>
 <li>Before paying, fixed code walks ENS from the root and pays only an address that a live dealer name resolves to. The model has no say. An error means no payment.</li>
 </ol>
 </main>
@@ -113,12 +116,13 @@ async function run(brand, addr) {
     (d.addr ? `, points to ${link('address/' + d.addr, short(d.addr))}` : ', resolves to nothing') +
     `, ${link('tx/' + d.tx, 'issue tx')}</li>`).join('')
   out.innerHTML = (r.listed
-    ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live dealer name.</p>`
+    ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live name on this list.</p>`
     : `<div class="v no">REFUSED</div><p>${esc(r.reason)} Payment not sent.</p>`) +
-    (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. Brand registry: ${link('address/' + r.registry, short(r.registry))}. Dealer names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
+    (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. List registry: ${link('address/' + r.registry, short(r.registry))}. Names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
   document.querySelectorAll('button').forEach(b => b.disabled = false)
 }
 document.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => run($('#b').value, b.dataset.a))
+$('#ex').onclick = e => { e.preventDefault(); $('#b').value = 'repair.midacontext.eth'; $('#a').value = '0x289e0eC50A23c41e46DB3f4C420DFD128Bca77eD'; run($('#b').value, $('#a').value) }
 $('#f').onsubmit = e => { e.preventDefault(); run($('#b').value, $('#a').value) }
 </script>
 </body>

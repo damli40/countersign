@@ -58,3 +58,36 @@ export function dnsEncode(name) {
   bytes.push(0)
   return '0x' + Buffer.from(bytes).toString('hex')
 }
+
+// Shared by the check and the setup script.
+import { parseAbi } from 'viem'
+
+export const ZERO = '0x0000000000000000000000000000000000000000'
+
+export const regAbi = parseAbi([
+  'function initialize((address account, uint256 roleBitmap)[] grants)',
+  'function register(string label, address owner, address registry, address resolver, uint256 roleBitmap, uint64 expiry) returns (uint256)',
+  'function unregister(uint256 anyId)',
+  'function getState(uint256 anyId) view returns ((uint8 status, uint64 expiry, address latestOwner, uint256 tokenId, uint256 resource))',
+  'function getSubregistry(string label) view returns (address)',
+  'function grantRootRoles(uint256 roleBitmap, address account) returns (bool)',
+  'function revokeRootRoles(uint256 roleBitmap, address account) returns (bool)',
+  'function hasRootRoles(uint256 roleBitmap, address account) view returns (bool)',
+  'event LabelRegistered(uint256 indexed tokenId, bytes32 indexed labelHash, string label, address owner, uint64 expiry, address indexed sender)',
+])
+
+// Registry roles (ENSv2 Enhanced Access Control): one nybble per role.
+export const ROLE_REGISTRAR = 1n << 0n      // may register names in a registry
+export const ROLE_UNREGISTER = 1n << 12n    // may unregister (revoke) names
+export const ROLE_SET_ADDR = 1n << 0n       // on the resolver: may set address records
+
+// Walk ENS from the root to the registry that holds a name's children: for "repair.midacontext.eth",
+// root -> eth -> midacontext -> repair. Returns the zero address if any step is missing.
+export async function findRegistry(pub, NET, name) {
+  let registry = NET.rootRegistry
+  for (const label of name.split('.').reverse()) {
+    registry = await pub.readContract({ address: registry, abi: regAbi, functionName: 'getSubregistry', args: [label] })
+    if (registry === ZERO) return ZERO
+  }
+  return registry
+}
