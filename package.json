@@ -1,7 +1,7 @@
 {
   "name": "dealer-gate",
   "version": "1.0.0",
-  "description": "",
+  "description": "ENSv2 dealer names that make an AI agent refuse to pay fake dealers",
   "main": "index.js",
   "directories": {
     "test": "tests"

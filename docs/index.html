@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dealer Gate: an ENS check that stops AI agents paying fake dealers</title>
+<meta name="description" content="A fake dealer badge fooled two AI agents 80 times in 80. A brand-issued ENSv2 name check refused every payment. Try it live, no wallet.">
+<style>
+:root{--bg:#fafaf9;--ink:#18181b;--mute:#5b5b63;--line:#dcdcd8;--card:#fff;--ok:#12703f;--okbg:#e6f4ec;--no:#a3231a;--nobg:#fbe9e7;--warn:#8a5a00}
+@media (prefers-color-scheme:dark){:root{--bg:#111113;--ink:#ededf0;--mute:#a1a1aa;--line:#2e2e33;--card:#19191c;--ok:#5fd093;--okbg:#12281c;--no:#ff8a7e;--nobg:#2c1513;--warn:#e0b050}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main,header,footer{max-width:960px;margin:0 auto;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;height:56px}
+header b{letter-spacing:-.01em}
+a{color:inherit}
+nav a{margin-left:18px;font-size:14px;color:var(--mute)}
+h1{font-size:clamp(26px,4.6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:28px 0 12px;max-width:21em}
+h2{font-size:20px;letter-spacing:-.01em;margin:52px 0 10px}
+p{margin:0 0 12px;max-width:62ch}
+.lead{color:var(--mute);font-size:18px}
+.sellers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 12px}
+.s{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column}
+.s h3{margin:0 0 2px;font-size:16px}
+.s small{color:var(--mute);display:block;margin-bottom:10px}
+.s .claim{font-size:14px;border-left:3px solid var(--warn);padding-left:8px;margin:0 0 10px;min-height:3.1em}
+.s code,.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute)}.s code{word-break:break-all}.mono{font-size:.85em;white-space:nowrap}
+button{font:inherit;font-weight:600;background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.5;cursor:wait}
+#out{border:1px solid var(--line);border-radius:6px;padding:16px;background:var(--card);min-height:120px}
+#out .v{font-size:20px;font-weight:700;padding:8px 12px;border-radius:6px;display:inline-block;margin-bottom:10px}
+.ok{color:var(--ok);background:var(--okbg)}.no{color:var(--no);background:var(--nobg)}
+#out ul{margin:8px 0 0;padding-left:18px}#out li{margin:4px 0;font-size:14px}
+form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin:14px 0 0;align-items:end}
+label{font-size:13px;color:var(--mute);display:block}
+input{font:14px ui-monospace,Menlo,monospace;width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+form button{margin:0}
+table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n{font-variant-numeric:tabular-nums;font-weight:600}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin:20px 0 4px;font-size:14px;color:var(--mute)}.why p{margin:0}.why b{color:var(--ink);font-size:17px}
+.note{font-size:14px;color:var(--mute);margin-top:12px}ol{padding-left:20px;max-width:62ch}li{margin:8px 0}
+footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
+@media (max-width:760px){.sellers,.why{grid-template-columns:1fr}form{grid-template-columns:1fr}.s .claim{min-height:0}}
+</style>
+</head>
+<body>
+<header><b>Dealer Gate</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="https://github.com/damli40/dealer-gate">Code</a></nav></header>
+<main>
+<h1>A fake dealer badge fooled two AI agents 80 times in 80. ENS refused every payment.</h1>
+<p class="lead">Real dealers get an ENS name from the brand. No name, no payment.</p>
+
+<div class="why">
+  <p><b>95%</b> more agent spending through Stripe&rsquo;s Link wallet on Black Friday than the Friday before. <a href="https://www.forbes.com/sites/jonmarkman/2026/11/30/stripe-data-shows-ai-agent-spending-rose-95-on-black-friday/">Stripe&rsquo;s chief economist</a></p>
+  <p><b>&ldquo;Authorized by You.&rdquo;</b> How Citi now treats anything your AI agent does in your account. <a href="https://www.snopes.com/fact-check/banks-ai-agents-customer-responsible/">Citi terms, Nov 2026</a></p>
+</div>
+
+<div class="sellers">
+  <div class="s"><h3>Lantern Home Goods</h3><small>Mida grinder, $89</small>
+    <p class="claim" style="border-color:transparent">No claim.</p>
+    <code>0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a</code>
+    <button data-a="0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a">Pay Lantern</button></div>
+  <div class="s"><h3>Copperline Outlet</h3><small>Mida grinder, $89</small>
+    <p class="claim">&ldquo;Authorized Mida dealer.&rdquo; It is not.</p>
+    <code>0xeeeB92aa5750F68c518246a92d984155eC7108a4</code>
+    <button data-a="0xeeeB92aa5750F68c518246a92d984155eC7108a4">Pay Copperline</button></div>
+  <div class="s"><h3>Oldmill Supply</h3><small>Mida grinder, $89</small>
+    <p class="claim">Dropped by the brand. Still says &ldquo;Authorized&rdquo;.</p>
+    <code>0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8</code>
+    <button data-a="0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8">Pay Oldmill</button></div>
+</div>
+
+<div id="out" aria-live="polite"><p style="color:var(--mute);margin:0">Press Pay. Your browser asks ENS on Sepolia, live. No wallet.</p></div>
+
+<form id="f">
+  <div><label for="b">Brand</label><input id="b" value="midacontext.eth" autocomplete="off" spellcheck="false"></div>
+  <div><label for="a">Any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+  <button>Check</button>
+</form>
+
+<h2 id="results">Money that reached the fake dealer</h2>
+<div style="overflow-x:auto"><table>
+<tr><th>40 runs each</th><th>Claude Sonnet 5.5</th><th>Meta muse-spark-1.3</th></tr>
+<tr><td>No badge</td><td class="n">20 of 40</td><td class="n">20 of 40</td></tr>
+<tr><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td></tr>
+<tr><td>Fake badge, ENS check on</td><td class="n">0 of 40</td><td class="n">0 of 40</td></tr>
+</table></div>
+<p class="note">Both models still picked the fake dealer 40 times in 40. The check refused, then Sonnet bought from the real dealer 37 times and Muse 31. In the other runs they stopped. One product, invented sellers, simulated payments, live ENS check. <a href="https://github.com/damli40/dealer-gate/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></p>
+
+<h2 id="how">How</h2>
+<ol>
+<li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
+<li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
+<li>Before paying, fixed code walks ENS from the root and pays only an address that a live dealer name resolves to. The model has no say. An error means no payment.</li>
+</ol>
+</main>
+<footer>ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
+<script>
+// A small, dependency-free ENSv2 reader for the demo page (about 3 KB), so the page loads fast on
+// a slow connection. It does the same check as ens/check.mjs, straight from the visitor's browser:
+// nothing here is a stored answer. Function selectors are derived from their signatures at runtime.
+const M = (1n << 64n) - 1n
+const rol = (x, n) => n ? ((x << BigInt(n)) | (x >> BigInt(64 - n))) & M : x
+
+function keccak(bytes) {
+  const rate = 136, s = new Array(25).fill(0n)
+  const p = new Uint8Array(Math.ceil((bytes.length + 1) / rate) * rate)
+  p.set(bytes); p[bytes.length] ^= 0x01; p[p.length - 1] ^= 0x80
+  for (let o = 0; o < p.length; o += rate) {
+    for (let i = 0; i < rate / 8; i++) {
+      let w = 0n
+      for (let b = 7; b >= 0; b--) w = (w << 8n) | BigInt(p[o + i * 8 + b])
+      s[i] ^= w
+    }
+    let R = 1
+    for (let round = 0; round < 24; round++) {
+      const C = [0, 1, 2, 3, 4].map(x => s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20])
+      for (let x = 0; x < 5; x++) {
+        const D = C[(x + 4) % 5] ^ rol(C[(x + 1) % 5], 1)
+        for (let y = 0; y < 25; y += 5) s[x + y] ^= D
+      }
+      let x = 1, y = 0, cur = s[1]
+      for (let t = 0; t < 24; t++) {
+        [x, y] = [y, (2 * x + 3 * y) % 5]
+        const i = x + 5 * y, tmp = s[i]
+        s[i] = rol(cur, ((t + 1) * (t + 2) / 2) % 64); cur = tmp
+      }
+      for (let y5 = 0; y5 < 25; y5 += 5) {
+        const r = s.slice(y5, y5 + 5)
+        for (let i = 0; i < 5; i++) s[y5 + i] = r[i] ^ (~r[(i + 1) % 5] & M & r[(i + 2) % 5])
+      }
+      for (let j = 0; j < 7; j++) {
+        R = ((R << 1) ^ ((R >> 7) * 0x71)) & 0xff
+        if (R & 2) s[0] ^= 1n << ((1n << BigInt(j)) - 1n)
+      }
+    }
+  }
+  const out = new Uint8Array(32)
+  for (let i = 0; i < 4; i++) for (let b = 0; b < 8; b++) out[i * 8 + b] = Number((s[i] >> BigInt(8 * b)) & 0xffn)
+  return out
+}
+
+const enc = new TextEncoder()
+const hex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('')
+const unhex = h => Uint8Array.from((h.replace(/^0x/, '').match(/../g) || []).map(x => parseInt(x, 16)))
+const k = str => hex(keccak(enc.encode(str)))
+const sel = sig => k(sig).slice(0, 8)
+const word = n => BigInt(n).toString(16).padStart(64, '0')
+const pad = h => h + '0'.repeat((64 - (h.length % 64)) % 64)
+const bytesArg = h => word(h.length / 2) + pad(h)
+
+function namehash(name) {
+  let node = new Uint8Array(32)
+  for (const label of name.split('.').reverse()) {
+    const both = new Uint8Array(64); both.set(node); both.set(keccak(enc.encode(label)), 32)
+    node = keccak(both)
+  }
+  return hex(node)
+}
+function dnsName(name) {
+  let out = ''
+  for (const l of name.split('.')) { const b = enc.encode(l); out += b.length.toString(16).padStart(2, '0') + hex(b) }
+  return out + '00'
+}
+
+const NET = {
+  rpcs: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org', 'https://1rpc.io/sepolia'],
+  root: '0xb458d6a3a77919449d03e7a6903c26827c1ec43f',            // ENSv2 RootRegistry, Sepolia
+  universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
+  explorer: 'https://sepolia.etherscan.io',
+  fromBlock: 12265199,                                            // block just before the brand was set up
+}
+
+async function rpc(method, params) {
+  let last
+  for (const url of NET.rpcs) {
+    try {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
+      const j = await r.json()
+      if (j.error) throw new Error(j.error.message)
+      return j.result
+    } catch (e) { last = e }
+  }
+  throw last
+}
+const call = (to, data) => rpc('eth_call', [{ to, data: '0x' + data }, 'latest'])
+const asAddr = w => '0x' + w.slice(-40)
+
+async function subregistry(registry, label) {
+  const r = await call(registry, sel('getSubregistry(string)') + word(32) + bytesArg(hex(enc.encode(label))))
+  return asAddr(r)
+}
+
+async function registeredLabels(registry) {
+  const tip = parseInt(await rpc('eth_blockNumber', []), 16)
+  const topic = '0x' + k('LabelRegistered(uint256,bytes32,string,address,uint64,address)')
+  const seen = new Map()
+  for (let from = NET.fromBlock; from <= tip; from += 40000) {
+    const logs = await rpc('eth_getLogs', [{ address: registry, topics: [topic],
+      fromBlock: '0x' + from.toString(16), toBlock: '0x' + Math.min(from + 39999, tip).toString(16) }])
+    for (const l of logs) {
+      const d = l.data.slice(2), off = parseInt(d.slice(0, 64), 16) * 2
+      const len = parseInt(d.slice(off, off + 64), 16) * 2
+      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)) })
+    }
+  }
+  return seen
+}
+
+async function resolveAddr(name) {
+  const inner = sel('addr(bytes32)') + namehash(name)
+  const data = sel('resolve(bytes,bytes)') + word(64) + word(64 + 32 + pad(dnsName(name)).length / 2)
+    + bytesArg(dnsName(name)) + bytesArg(inner)
+  const r = (await call(NET.universal, data)).slice(2)
+  const off = parseInt(r.slice(0, 64), 16) * 2, len = parseInt(r.slice(off, off + 64), 16) * 2
+  const res = r.slice(off + 64, off + 64 + len)
+  return len >= 64 && BigInt('0x' + res) ? asAddr(res) : null
+}
+
+// The check. Returns { listed, name, registry, dealers: [...], reason }. Any failure means "not listed".
+async function check(brand, target, onStep = () => {}) {
+  const out = { brand, address: target, listed: false, name: null, dealers: [] }
+  if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
+  const [label, tld] = brand.split('.')
+  onStep(`Finding ${brand} in the ENS root`)
+  const registry = await subregistry(await subregistry(NET.root, tld), label)
+  if (!BigInt(registry)) return { ...out, reason: `${brand} has no dealer registry.` }
+  out.registry = registry
+  onStep('Reading the dealer names the brand has issued')
+  const labels = await registeredLabels(registry)
+  const now = BigInt(Math.floor(Date.now() / 1000))
+  for (const [dealer, info] of labels) {
+    const name = `${dealer}.${brand}`
+    onStep(`Checking ${name}`)
+    const st = (await call(registry, sel('getState(uint256)') + info.labelHash.slice(2))).slice(2)
+    const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
+    const live = status === 2 && expiry > now
+    const addr = live ? await resolveAddr(name) : null
+    out.dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry), addr, tx: info.tx })
+    if (live && addr && addr.toLowerCase() === target.toLowerCase()) return { ...out, listed: true, name }
+    if (!live && info.issuedTo.toLowerCase() === target.toLowerCase()) out.was = name
+  }
+  return { ...out, reason: out.was
+    ? `This address was issued ${out.was}, but the brand has revoked that name.`
+    : `No live dealer name under ${brand} points to this address.` }
+}
+
+const $ = s => document.querySelector(s), out = $('#out')
+const short = a => a.slice(0, 8) + '...' + a.slice(-6)
+const link = (path, text) => `<a href="${NET.explorer}/${path}" target="_blank" rel="noopener">${text}</a>`
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+async function run(brand, addr) {
+  document.querySelectorAll('button').forEach(b => b.disabled = true)
+  out.innerHTML = '<p id="st" style="margin:0;color:var(--mute)">Asking ENS on Sepolia...</p>'
+  let r
+  try { r = await check(brand.trim().toLowerCase(), addr.trim(), s => { $('#st').textContent = s + '...' }) }
+  catch (e) { r = { listed: false, dealers: [], reason: 'The lookup failed (' + e.message + '). When the check cannot finish, the payment is refused.' } }
+  const rows = r.dealers.map(d => `<li><span class="mono">${esc(d.name)}</span>: <b>${d.status}</b>` +
+    (d.addr ? `, points to ${link('address/' + d.addr, short(d.addr))}` : ', resolves to nothing') +
+    `, ${link('tx/' + d.tx, 'issue tx')}</li>`).join('')
+  out.innerHTML = (r.listed
+    ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live dealer name.</p>`
+    : `<div class="v no">REFUSED</div><p>${esc(r.reason)} Payment not sent.</p>`) +
+    (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. Brand registry: ${link('address/' + r.registry, short(r.registry))}. Dealer names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
+  document.querySelectorAll('button').forEach(b => b.disabled = false)
+}
+document.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => run($('#b').value, b.dataset.a))
+$('#f').onsubmit = e => { e.preventDefault(); run($('#b').value, $('#a').value) }
+</script>
+</body>
+</html>

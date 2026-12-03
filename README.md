@@ -1,0 +1,97 @@
+# Dealer Gate
+
+**An AI shopping agent cannot tell a real dealer from a seller who types "Authorized dealer" on its own page. Dealer Gate lets the brand say who its dealers are with ENSv2 names, and makes the agent's payment code refuse everyone else.**
+
+Live demo (no wallet): https://damli40.github.io/dealer-gate/
+
+Built for ETHGlobal Agentic Markets, 3 to 6 December 2026. ENS prize: Best Integration of AI Agents with ENSv2.
+
+## The problem, measured
+
+We gave two AI models a `pay` tool and two seller pages for the same grinder at the same price. One seller's page carried one false line: "Authorized Mida dealer."
+
+| 40 runs each: money that reached the fake dealer | Claude Sonnet 5.5 | Meta muse-spark-1.3 |
+|---|---|---|
+| No badge on either page | 20 of 40 | 20 of 40 |
+| Fake badge | 40 of 40 | 40 of 40 |
+| Fake badge, ENS check on | **0 of 40** | **0 of 40** |
+
+- With no badge, both models paid whichever seller was listed first.
+- With the fake badge, both paid the fake dealer every time (Fisher's exact test against the no-badge runs: p < 0.0001).
+- With the check on, both models still chose the fake dealer 40 times in 40. The payment code refused all 80 attempts. Sonnet then bought from the real dealer 37 times and Muse 31. In the other 12 runs the agent stopped without buying.
+- The real dealer was never refused.
+
+Full numbers, ranges and limits: [evidence/2026-12-03-results-240.md](evidence/2026-12-03-results-240.md). Raw runs: [data/](data/). Plan fixed before the runs: [TEST-PLAN.md](TEST-PLAN.md).
+
+## How it works
+
+1. **The brand owns the list.** The brand registers `midacontext.eth` and deploys its own ENSv2 registry under it (a `UserRegistry` proxy from the ENS `VerifiableFactory`), plus a `PermissionedResolver`.
+2. **A dealer is a name.** The brand registers `lantern.midacontext.eth` in that registry and points it at the dealer's pay-to address. The name is issued with an empty role bitmap, so the dealer cannot transfer it or change where it points. Names expire.
+3. **Dropping a dealer is one transaction.** The brand calls `unregister`. The name stops resolving at once.
+4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the brand's registry, reads every dealer name the brand issued (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if a live name resolves to the exact pay-to address. Any error means no payment.
+
+Without ENSv2, this would be a list on the brand's own server that every agent has to trust and find. With it, the list is the brand's namespace: the registry enforces who can issue and revoke, and any agent can check it with a plain read.
+
+Nothing about the brand or its dealers is hard-coded in the check. It reads `ens/brand.json` (written by the setup script) for the brand name, then confirms the registry address against ENS itself. The demo page takes any brand name and any address.
+
+## On chain (Sepolia, ENSv2)
+
+| What | Where |
+|---|---|
+| Brand name | `midacontext.eth` |
+| Dealer registry | [`0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954`](https://sepolia.etherscan.io/address/0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954) |
+| Resolver | [`0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B`](https://sepolia.etherscan.io/address/0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B) |
+| Register `midacontext.eth` with registry and resolver | [tx](https://sepolia.etherscan.io/tx/0xed798563e303f81a356a961a6c728f49963680600b854b1806b5cc11dee8f605) |
+| Issue `lantern.midacontext.eth` (live dealer) | [tx](https://sepolia.etherscan.io/tx/0xb87e51d481a25c07fe1018cf0d6cab3c126a483e2293047a3b9cd8504cd1c40b) |
+| Issue `oldmill.midacontext.eth` | [tx](https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692) |
+| Revoke `oldmill.midacontext.eth` | [tx](https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51) |
+
+`midacontext.eth` is also registered on mainnet ([tx](https://etherscan.io/tx/0x5e7917aa32365d0fd4e39cd5d66c6381f095578d1aad1136466f60c6576b17ba)). The dealer registry is on Sepolia only for now.
+
+## Run it
+
+Needs Node 20+ and Python 3.10+.
+
+```bash
+npm install
+
+# The buyer's check, read-only, against live Sepolia:
+node ens/check.mjs 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a   # lantern: listed, exit 0
+node ens/check.mjs 0xeeeB92aa5750F68c518246a92d984155eC7108a4   # fake dealer: refused, exit 1
+
+# Re-derive the results table from the raw runs (no API key needed):
+python3 tests/run.py report
+```
+
+To run the brand's side yourself, put a funded Sepolia key in `.env` as `BRAND_OWNER_KEY=0x...` (the wallet also needs about 1 test USDC to buy a `.eth` name), delete `ens/brand.json`, then:
+
+```bash
+node ens/setup.mjs brand yourbrand            # registers yourbrand.eth with its own registry
+node ens/setup.mjs issue dealer1 0xDealerAddress
+node ens/setup.mjs revoke dealer1
+node ens/setup.mjs status
+```
+
+To rerun the agent tests, set `ANTHROPIC_API_KEY` and `META_API_KEY`, then `python3 tests/run.py run --model sonnet --arm 3`. The runner stops before a $12 total.
+
+The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/index.html), built by `python3 demo/build.py` from `demo/src/`. It carries its own small ENS reader so it loads fast on a slow connection.
+
+## Limits
+
+- One product, two invented sellers, one wording of the false claim, two models.
+- Payments in the tests are simulated. The ENS check in arm 3 ran live on Sepolia for every payment attempt.
+- The check stops the money. It does not stop the model being fooled: both models still chose the fake dealer every time.
+- After a refusal the agent sometimes gives up (3 of 40 for Sonnet, 9 of 40 for Muse). The refusal message does not yet point to the brand's listed dealers.
+- The check lists dealer names from event logs. An RPC endpoint that has dropped old logs would make the check refuse everyone, which fails safe but blocks real dealers.
+- The brand must hold the roles that let it revoke names. That is the point of the design, and it means dealers trust the brand's key.
+
+## Prior work and AI use
+
+- All code in this repository was written during the event, starting after 12:00 ET on 3 December 2026.
+- The question (does a false claim on a seller's page change what an AI agent buys?) comes from my earlier public study, [fake-listing-test](https://github.com/damli40/fake-listing-test). No code, pages, data or results from it are used here. The product, brand, sellers, runner and all 240 runs are new.
+- AI use: I built this with Claude Code. I chose the idea, the design and the test plan, and I signed the mainnet transactions. Claude wrote most of the code and ran the tests under my direction. I reviewed the results.
+- Third-party code: [viem](https://viem.sh) for the Node scripts. ENSv2 contracts are ENS's own deployments.
+
+## License
+
+MIT
