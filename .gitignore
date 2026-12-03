@@ -5,3 +5,4 @@ __pycache__/
 logs/
 vendor/
 .mainnet-ens-commit.txt
+demo/logo-options.html

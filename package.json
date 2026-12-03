@@ -1,5 +1,5 @@
 {
-  "name": "dealer-gate",
+  "name": "countersign",
   "version": "1.0.0",
   "description": "ENSv2 dealer names that make an AI agent refuse to pay fake dealers",
   "main": "index.js",

@@ -1,8 +1,10 @@
-# Dealer Gate
+# Countersign
 
-**An AI shopping agent cannot tell a real dealer from a seller who types "Authorized dealer" on its own page. Dealer Gate lets the brand say who its dealers are with ENSv2 names, and makes the agent's payment code refuse everyone else.**
+**An AI shopping agent cannot tell a real dealer from a seller who types "Authorized dealer" on its own page. Countersign lets the brand say who its dealers are with ENSv2 names, and makes the agent's payment code refuse everyone else.**
 
-Live demo (no wallet): https://damli40.github.io/dealer-gate/
+A countersignature is the second sign-off a payment needs before money moves. Here the brand's ENS names are that second sign-off for an AI agent.
+
+Live demo (no wallet): https://damli40.github.io/countersign/
 
 Built for ETHGlobal Agentic Markets, 3 to 6 December 2026. ENS prize: Best Integration of AI Agents with ENSv2.
 

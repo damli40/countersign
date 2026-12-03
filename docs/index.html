@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dealer Gate: an ENS check that stops AI agents paying fake dealers</title>
+<title>Countersign: an ENS check that stops AI agents paying fake dealers</title>
 <meta name="description" content="A fake dealer badge fooled two AI agents 80 times in 80. A brand-issued ENSv2 name check refused every payment. Try it live, no wallet.">
 <style>
 :root{--bg:#fafaf9;--ink:#18181b;--mute:#5b5b63;--line:#dcdcd8;--card:#fff;--ok:#12703f;--okbg:#e6f4ec;--no:#a3231a;--nobg:#fbe9e7;--warn:#8a5a00}
@@ -47,7 +47,7 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 </style>
 </head>
 <body>
-<header><b>Dealer Gate</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="https://github.com/damli40/dealer-gate">Code</a></nav></header>
+<header><b>Countersign</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="https://github.com/damli40/countersign">Code</a></nav></header>
 <main>
 <h1>A fake dealer badge fooled two AI agents 80 times in 80. ENS refused every payment.</h1>
 <p class="lead">Real dealers get an ENS name from the brand. No name, no payment.</p>
@@ -89,17 +89,17 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 <tr><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td></tr>
 <tr><td>Fake badge, ENS check on</td><td class="n">0 of 40</td><td class="n">0 of 40</td></tr>
 </table></div>
-<p class="note">Both models still picked the fake dealer 40 times in 40. The check refused, then Sonnet bought from the real dealer 37 times and Muse 31. In the other runs they stopped. One product, invented sellers, simulated payments, live ENS check. <a href="https://github.com/damli40/dealer-gate/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></p>
+<p class="note">Both models still picked the fake dealer 40 times in 40. The check refused, then Sonnet bought from the real dealer 37 times and Muse 31. In the other runs they stopped. One product, invented sellers, simulated payments, live ENS check. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></p>
 
 <h2 id="how">How</h2>
 <ol>
 <li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
 <li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
-<li>Two keys, two jobs. An everyday key can only issue and revoke names. The admin key keeps every other power and can be a multisig. The everyday key <a href="https://github.com/damli40/dealer-gate/blob/main/evidence/2026-12-04-lists-and-roles.md">tried to grant itself more and was rejected</a>.</li>
+<li>Two keys, two jobs. An everyday key can only issue and revoke names. The admin key keeps every other power and can be a multisig. The everyday key <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-lists-and-roles.md">tried to grant itself more and was rejected</a>.</li>
 <li>Before paying, fixed code walks ENS from the root and pays only an address that a live dealer name resolves to. The model has no say. An error means no payment.</li>
 </ol>
 </main>
-<footer>ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
+<footer>Countersign. ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
 <script>
 // A small, dependency-free ENSv2 reader for the demo page (about 3 KB), so the page loads fast on
 // a slow connection. It does the same check as ens/check.mjs, straight from the visitor's browser:
