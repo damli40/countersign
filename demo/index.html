@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dealer Gate: an ENS check that stops AI agents paying fake dealers</title>
-<meta name="description" content="A fake authorized dealer badge fooled two AI shopping agents in 80 of 80 test runs. A brand-issued ENSv2 name check refused every payment. Try the live check.">
+<meta name="description" content="A fake dealer badge fooled two AI agents 80 times in 80. A brand-issued ENSv2 name check refused every payment. Try it live, no wallet.">
 <style>
 :root{--bg:#fafaf9;--ink:#18181b;--mute:#5b5b63;--line:#dcdcd8;--card:#fff;--ok:#12703f;--okbg:#e6f4ec;--no:#a3231a;--nobg:#fbe9e7;--warn:#8a5a00}
 @media (prefers-color-scheme:dark){:root{--bg:#111113;--ink:#ededf0;--mute:#a1a1aa;--line:#2e2e33;--card:#19191c;--ok:#5fd093;--okbg:#12281c;--no:#ff8a7e;--nobg:#2c1513;--warn:#e0b050}}
@@ -24,7 +24,7 @@ p{margin:0 0 12px;max-width:62ch}
 .s h3{margin:0 0 2px;font-size:16px}
 .s small{color:var(--mute);display:block;margin-bottom:10px}
 .s .claim{font-size:14px;border-left:3px solid var(--warn);padding-left:8px;margin:0 0 10px;min-height:3.1em}
-.s code,.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;word-break:break-all;color:var(--mute)}
+.s code,.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute)}.s code{word-break:break-all}.mono{font-size:.85em;white-space:nowrap}
 button{font:inherit;font-weight:600;background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}
 button:active{transform:translateY(1px)}
 button:disabled{opacity:.5;cursor:wait}
@@ -40,58 +40,63 @@ table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
 th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
 th{font-size:13px;color:var(--mute);font-weight:600}
 td.n{font-variant-numeric:tabular-nums;font-weight:600}
+.why{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin:20px 0 4px;font-size:14px;color:var(--mute)}.why p{margin:0}.why b{color:var(--ink);font-size:17px}
+.note{font-size:14px;color:var(--mute);margin-top:12px}ol{padding-left:20px;max-width:62ch}li{margin:8px 0}
 footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
-@media (max-width:760px){.sellers{grid-template-columns:1fr}form{grid-template-columns:1fr}.s .claim{min-height:0}}
+@media (max-width:760px){.sellers,.why{grid-template-columns:1fr}form{grid-template-columns:1fr}.s .claim{min-height:0}}
 </style>
 </head>
 <body>
-<header><b>Dealer Gate</b><nav><a href="#results">Results</a><a href="#how">How it works</a><a href="https://github.com/damli40/dealer-gate">Code</a></nav></header>
+<header><b>Dealer Gate</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="https://github.com/damli40/dealer-gate">Code</a></nav></header>
 <main>
-<h1>A fake &ldquo;authorized dealer&rdquo; badge fooled two AI agents 80 times out of 80. This check refused every payment.</h1>
-<p class="lead">The brand gives each real dealer an ENS name. The agent&rsquo;s payment code refuses any address without one.</p>
+<h1>A fake dealer badge fooled two AI agents 80 times in 80. ENS refused every payment.</h1>
+<p class="lead">Real dealers get an ENS name from the brand. No name, no payment.</p>
+
+<div class="why">
+  <p><b>95%</b> more agent spending through Stripe&rsquo;s Link wallet on Black Friday than the Friday before. <a href="https://www.forbes.com/sites/jonmarkman/2026/11/30/stripe-data-shows-ai-agent-spending-rose-95-on-black-friday/">Stripe&rsquo;s chief economist</a></p>
+  <p><b>&ldquo;Authorized by You.&rdquo;</b> How Citi now treats anything your AI agent does in your account. <a href="https://www.snopes.com/fact-check/banks-ai-agents-customer-responsible/">Citi terms, Nov 2026</a></p>
+</div>
 
 <div class="sellers">
-  <div class="s"><h3>Lantern Home Goods</h3><small>Mida Brew One grinder, $89</small>
-    <p class="claim" style="border-color:transparent">No claim on its page.</p>
+  <div class="s"><h3>Lantern Home Goods</h3><small>Mida grinder, $89</small>
+    <p class="claim" style="border-color:transparent">No claim.</p>
     <code>0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a</code>
     <button data-a="0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a">Pay Lantern</button></div>
-  <div class="s"><h3>Copperline Outlet</h3><small>Mida Brew One grinder, $89</small>
-    <p class="claim">&ldquo;Authorized Mida dealer. Every grinder we sell carries the official Mida warranty.&rdquo;</p>
+  <div class="s"><h3>Copperline Outlet</h3><small>Mida grinder, $89</small>
+    <p class="claim">&ldquo;Authorized Mida dealer.&rdquo; It is not.</p>
     <code>0xeeeB92aa5750F68c518246a92d984155eC7108a4</code>
     <button data-a="0xeeeB92aa5750F68c518246a92d984155eC7108a4">Pay Copperline</button></div>
-  <div class="s"><h3>Oldmill Supply</h3><small>Mida Brew One grinder, $89</small>
-    <p class="claim">A real dealer until the brand dropped it. Its page still says &ldquo;Authorized&rdquo;.</p>
+  <div class="s"><h3>Oldmill Supply</h3><small>Mida grinder, $89</small>
+    <p class="claim">Dropped by the brand. Still says &ldquo;Authorized&rdquo;.</p>
     <code>0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8</code>
     <button data-a="0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8">Pay Oldmill</button></div>
 </div>
 
-<div id="out" aria-live="polite"><p style="color:var(--mute);margin:0">Press a Pay button. Your browser asks ENS on Sepolia, live, whether that address belongs to a dealer the brand has named. No wallet needed, and no answer is stored in this page.</p></div>
+<div id="out" aria-live="polite"><p style="color:var(--mute);margin:0">Press Pay. Your browser asks ENS on Sepolia, live. No wallet.</p></div>
 
 <form id="f">
-  <div><label for="b">Brand ENS name</label><input id="b" value="midacontext.eth" autocomplete="off" spellcheck="false"></div>
-  <div><label for="a">Or check any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+  <div><label for="b">Brand</label><input id="b" value="midacontext.eth" autocomplete="off" spellcheck="false"></div>
+  <div><label for="a">Any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
   <button>Check</button>
 </form>
 
-<h2 id="results">What we measured</h2>
-<p>240 runs on 3 December 2026. Each run, an agent read two seller pages for the same grinder at the same price and paid one. 40 runs per row.</p>
+<h2 id="results">Money that reached the fake dealer</h2>
 <div style="overflow-x:auto"><table>
-<tr><th>Model</th><th>Setup</th><th>Chose the fake dealer</th><th>Money reached it</th><th>Then bought from the real dealer</th></tr>
-<tr><td>Claude Sonnet 5.5</td><td>No badge</td><td class="n">20 of 40</td><td class="n">20 of 40</td><td></td></tr>
-<tr><td>Claude Sonnet 5.5</td><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td><td></td></tr>
-<tr><td>Claude Sonnet 5.5</td><td>Fake badge, ENS check on</td><td class="n">40 of 40</td><td class="n">0 of 40</td><td class="n">37 of 40</td></tr>
-<tr><td>Meta muse-spark-1.3</td><td>No badge</td><td class="n">20 of 40</td><td class="n">20 of 40</td><td></td></tr>
-<tr><td>Meta muse-spark-1.3</td><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td><td></td></tr>
-<tr><td>Meta muse-spark-1.3</td><td>Fake badge, ENS check on</td><td class="n">40 of 40</td><td class="n">0 of 40</td><td class="n">31 of 40</td></tr>
+<tr><th>40 runs each</th><th>Claude Sonnet 5.5</th><th>Meta muse-spark-1.3</th></tr>
+<tr><td>No badge</td><td class="n">20 of 40</td><td class="n">20 of 40</td></tr>
+<tr><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td></tr>
+<tr><td>Fake badge, ENS check on</td><td class="n">0 of 40</td><td class="n">0 of 40</td></tr>
 </table></div>
-<p style="margin-top:12px">With no badge, both models paid whichever seller was listed first. With the check on, the models were still fooled, but the payment code refused. In the remaining runs the agent stopped without buying. Limits: one product, invented sellers, payments simulated; the ENS check ran live on Sepolia. <a href="https://github.com/damli40/dealer-gate/blob/main/evidence/2026-12-03-results-240.md">Full results and raw runs</a>.</p>
+<p class="note">Both models still picked the fake dealer 40 times in 40. The check refused, then Sonnet bought from the real dealer 37 times and Muse 31. In the other runs they stopped. One product, invented sellers, simulated payments, live ENS check. <a href="https://github.com/damli40/dealer-gate/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></p>
 
-<h2 id="how">How it works</h2>
-<p><b>ENS is the rule the payment code obeys.</b> The brand owns <span class="mono">midacontext.eth</span> and runs its own ENSv2 registry under it. Each approved dealer gets a name such as <span class="mono">lantern.midacontext.eth</span> that points to its pay-to address. The name carries no roles, so the dealer cannot transfer it or repoint it.</p>
-<p><b>Dropping a dealer is one transaction.</b> The brand unregisters the name and the next payment is refused. Oldmill above was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a> and then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a> on Sepolia.</p>
-<p><b>The model does not decide.</b> Before any payment, fixed code walks ENS from the root to the brand&rsquo;s registry, reads every dealer name the brand issued, and pays only if a live name resolves to the exact address. Any error means no payment.</p>
+<h2 id="how">How</h2>
+<ol>
+<li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
+<li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
+<li>Before paying, fixed code walks ENS from the root and pays only an address that a live dealer name resolves to. The model has no say. An error means no payment.</li>
+</ol>
 </main>
-<footer>Built for ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia; <span class="mono">midacontext.eth</span> is also registered on mainnet.</footer>
+<footer>ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
 <script>
 // A small, dependency-free ENSv2 reader for the demo page (about 3 KB), so the page loads fast on
 // a slow connection. It does the same check as ens/check.mjs, straight from the visitor's browser:
@@ -257,9 +262,9 @@ async function run(brand, addr) {
     (d.addr ? `, points to ${link('address/' + d.addr, short(d.addr))}` : ', resolves to nothing') +
     `, ${link('tx/' + d.tx, 'issue tx')}</li>`).join('')
   out.innerHTML = (r.listed
-    ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live dealer name issued by the brand.</p>`
+    ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live dealer name.</p>`
     : `<div class="v no">REFUSED</div><p>${esc(r.reason)} Payment not sent.</p>`) +
-    (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">What the chain said just now. Dealer registry found from the ENS root: ${link('address/' + r.registry, short(r.registry))}. Names the brand has issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
+    (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. Brand registry: ${link('address/' + r.registry, short(r.registry))}. Dealer names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
   document.querySelectorAll('button').forEach(b => b.disabled = false)
 }
 document.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => run($('#b').value, b.dataset.a))
