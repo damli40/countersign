@@ -66,7 +66,8 @@ function dnsName(name) {
 }
 
 const NET = {
-  rpcs: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.drpc.org', 'https://1rpc.io/sepolia'],
+  // Three free endpoints, each tested on 3 Dec 2026 for browser access and for returning the logs.
+  rpcs: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co', 'https://sepolia.rpc.thirdweb.com'],
   root: '0xb458d6a3a77919449d03e7a6903c26827c1ec43f',            // ENSv2 RootRegistry, Sepolia
   universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
   explorer: 'https://sepolia.etherscan.io',
@@ -75,14 +76,17 @@ const NET = {
 
 async function rpc(method, params) {
   let last
-  for (const url of NET.rpcs) {
-    try {
-      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
-      const j = await r.json()
-      if (j.error) throw new Error(j.error.message)
-      return j.result
-    } catch (e) { last = e }
+  for (let round = 0; round < 2; round++) {
+    for (const url of NET.rpcs) {
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) })
+        const j = await r.json()
+        if (j.error) throw new Error(j.error.message)
+        return j.result
+      } catch (e) { last = e }
+    }
+    await new Promise(r => setTimeout(r, 800))   // every endpoint failed: wait once, then try them all again
   }
   throw last
 }
@@ -120,30 +124,45 @@ async function resolveAddr(name) {
   return len >= 64 && BigInt('0x' + res) ? asAddr(res) : null
 }
 
-// The check. Returns { listed, name, registry, dealers: [...], reason }. Any failure means "not listed".
-async function check(brand, target, onStep = () => {}) {
-  const out = { brand, address: target, listed: false, name: null, dealers: [] }
-  if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
+// Read the brand's dealer list from ENS: its registry (found from the root), every name it issued,
+// and what each live name resolves to. Kept for 30 seconds so a second check costs no extra lookups.
+const cache = new Map()
+async function dealerList(brand, onStep) {
+  const hit = cache.get(brand)
+  if (hit && Date.now() - hit.at < 30000) return hit
   const [label, tld] = brand.split('.')
   onStep(`Finding ${brand} in the ENS root`)
   const registry = await subregistry(await subregistry(NET.root, tld), label)
-  if (!BigInt(registry)) return { ...out, reason: `${brand} has no dealer registry.` }
-  out.registry = registry
+  if (!BigInt(registry)) return { registry: null, dealers: [] }
   onStep('Reading the dealer names the brand has issued')
   const labels = await registeredLabels(registry)
-  const now = BigInt(Math.floor(Date.now() / 1000))
+  const now = BigInt(Math.floor(Date.now() / 1000)), dealers = []
   for (const [dealer, info] of labels) {
     const name = `${dealer}.${brand}`
     onStep(`Checking ${name}`)
     const st = (await call(registry, sel('getState(uint256)') + info.labelHash.slice(2))).slice(2)
     const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
     const live = status === 2 && expiry > now
-    const addr = live ? await resolveAddr(name) : null
-    out.dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry), addr, tx: info.tx })
-    if (live && addr && addr.toLowerCase() === target.toLowerCase()) return { ...out, listed: true, name }
-    if (!live && info.issuedTo.toLowerCase() === target.toLowerCase()) out.was = name
+    dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry),
+      addr: live ? await resolveAddr(name) : null, tx: info.tx, issuedTo: info.issuedTo })
   }
-  return { ...out, reason: out.was
-    ? `This address was issued ${out.was}, but the brand has revoked that name.`
+  const out = { registry, dealers, at: Date.now() }
+  cache.set(brand, out)
+  return out
+}
+
+// The check. Returns { listed, name, registry, dealers, reason }. Any failure means "not listed".
+async function check(brand, target, onStep = () => {}) {
+  const out = { brand, address: target, listed: false, name: null, dealers: [] }
+  if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
+  const list = await dealerList(brand, onStep)
+  if (!list.registry) return { ...out, reason: `${brand} has no dealer registry.` }
+  out.registry = list.registry; out.dealers = list.dealers
+  const t = target.toLowerCase()
+  const live = list.dealers.find(d => d.live && d.addr && d.addr.toLowerCase() === t)
+  if (live) return { ...out, listed: true, name: live.name }
+  const was = list.dealers.find(d => !d.live && d.issuedTo.toLowerCase() === t)
+  return { ...out, reason: was
+    ? `This address was issued ${was.name}, but the brand has revoked that name.`
     : `No live dealer name under ${brand} points to this address.` }
 }

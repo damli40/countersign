@@ -108,7 +108,7 @@ async function run(brand, addr) {
   out.innerHTML = '<p id="st" style="margin:0;color:var(--mute)">Asking ENS on Sepolia...</p>'
   let r
   try { r = await check(brand.trim().toLowerCase(), addr.trim(), s => { $('#st').textContent = s + '...' }) }
-  catch (e) { r = { listed: false, dealers: [], reason: 'The lookup failed (' + e.message + '). When the check cannot finish, the payment is refused.' } }
+  catch (e) { r = { listed: false, dealers: [], reason: 'ENS could not be reached just now, so the check refuses. Press again in a few seconds.' } }
   const rows = r.dealers.map(d => `<li><span class="mono">${esc(d.name)}</span>: <b>${d.status}</b>` +
     (d.addr ? `, points to ${link('address/' + d.addr, short(d.addr))}` : ', resolves to nothing') +
     `, ${link('tx/' + d.tx, 'issue tx')}</li>`).join('')
