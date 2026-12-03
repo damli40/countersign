@@ -1,0 +1,8 @@
+{
+  "network": "sepolia",
+  "brand": "midacontext.eth",
+  "registry": "0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954",
+  "resolver": "0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B",
+  "owner": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
+  "fromBlock": 12264977
+}
