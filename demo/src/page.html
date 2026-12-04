@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cstyle%3Epath%7Bfill%3A%2318181b%7D%40media%28prefers-color-scheme%3Adark%29%7Bpath%7Bfill%3A%23ededf0%7D%7D%3C%2Fstyle%3E%3Cg%20transform%3D%22rotate%28-45%2050%2050%29%22%3E%3Cpath%20d%3D%22M14%2045%20A36%2036%200%200%201%2086%2045%20Z%22%2F%3E%3Cpath%20d%3D%22M14%2055%20A36%2036%200%200%200%2086%2055%20Z%22%20transform%3D%22translate%289%200%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
 <title>Countersign: an ENS check that stops AI agents paying fake dealers</title>
 <meta name="description" content="A fake dealer badge fooled two AI agents 80 times in 80. A brand-issued ENSv2 name check refused every payment. Try it live, no wallet.">
 <style>
@@ -12,7 +15,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main,header,footer{max-width:960px;margin:0 auto;padding:0 20px}
 header{display:flex;justify-content:space-between;align-items:center;height:56px}
-header b{letter-spacing:-.01em}
+header b{letter-spacing:-.01em}.brand{display:flex;align-items:center;gap:8px}.brand svg{width:22px;height:22px}
 a{color:inherit}
 nav a{margin-left:18px;font-size:14px;color:var(--mute)}
 h1{font-size:clamp(26px,4.6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:28px 0 12px;max-width:21em}
@@ -43,11 +46,11 @@ td.n{font-variant-numeric:tabular-nums;font-weight:600}
 .why{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin:20px 0 4px;font-size:14px;color:var(--mute)}.why p{margin:0}.why b{color:var(--ink);font-size:17px}
 .note{font-size:14px;color:var(--mute);margin-top:12px}ol{padding-left:20px;max-width:62ch}li{margin:8px 0}
 footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
-@media (max-width:760px){.sellers,.why{grid-template-columns:1fr}form{grid-template-columns:1fr}.s .claim{min-height:0}}
+@media (max-width:760px){.sellers,.why{grid-template-columns:1fr}input{font-size:16px}button{min-height:44px}nav a{margin-left:14px}form{grid-template-columns:1fr}.s .claim{min-height:0}}
 </style>
 </head>
 <body>
-<header><b>Countersign</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="__REPO__">Code</a></nav></header>
+<header><b class="brand"><svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><g transform="rotate(-45 50 50)"><path d="M14 45 A36 36 0 0 1 86 45 Z"/><path d="M14 55 A36 36 0 0 0 86 55 Z" transform="translate(9 0)"/></g></svg>Countersign</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="__REPO__">Code</a></nav></header>
 <main>
 <h1>A fake dealer badge fooled two AI agents 80 times in 80. ENS refused every payment.</h1>
 <p class="lead">Real dealers get an ENS name from the brand. No name, no payment.</p>
