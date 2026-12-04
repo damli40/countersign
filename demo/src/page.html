@@ -122,6 +122,7 @@ async function run(brand, addr) {
   out.innerHTML = (r.listed
     ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live name on this list.</p>`
     : `<div class="v no">REFUSED</div><p>${esc(r.reason)} Payment not sent.</p>`) +
+    (r.unpinned ? `<p style="font-size:14px;color:var(--warn)">This page has not pinned ${esc(r.brand)}, so read this as a look at that list, not as a payment decision.</p>` : '') +
     (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. List registry: ${link('address/' + r.registry, short(r.registry))}. Names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
   document.querySelectorAll('button').forEach(b => b.disabled = false)
 }

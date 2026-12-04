@@ -1,0 +1,15 @@
+== E6a: everyday key re-issues the aged label "lantern" to the thief
+  [tx ok] unregister lantern (success, block 12266449)
+  [tx ok] register lantern -> T (success, block 12266450)
+  [tx ok] lantern record -> T (success, block 12266451)
+check.mjs (T): {"listed":false,"name":null,"reason":"lantern.midacontext.eth was issued 5 seconds ago. A name is payable 3600 seconds after it is issued"}
+ens-lite  (T): {"listed":false,"name":null,"reason":"lantern.midacontext.eth was issued 0 minutes ago. A name is payable 60 minutes after it is issued."}
+== E6b: labels with a dot, an empty label, upper case, and a bracketed labelhash (everyday key)
+  [tx ok] register "x.lantern" -> T (success, block 12266449)
+  [REVERT] register "" -> T: The contract function "register" reverted with the following signature:
+  [tx ok] register "LANTERN" -> T (success, block 12266450)
+  [tx ok] register "[28f7bbc1f452fbeb0f7" -> T (success, block 12266451)
+check.mjs (T): {"listed":false,"name":null,"reason":"[28f7bbc1f452fbeb0f716cd9e01d985a1dd577f7c3edb20e05e4d8d4d2359b64].midacontext.eth was issued to this address, but its record now points to null. The record was changed after the name was issued"}
+ens-lite  (T): {"listed":false,"name":null,"reason":"lantern.midacontext.eth was issued 0 minutes ago. A name is payable 60 minutes after it is issued."}
+check.mjs (LANTERN): {"listed":true,"name":"lantern.midacontext.eth"}
+entries: [["lantern.midacontext.eth","REGISTERED","0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a"],["oldmill.midacontext.eth","AVAILABLE",null],["x.lantern.midacontext.eth","REGISTERED",null],["LANTERN.midacontext.eth","REGISTERED",null],["[28f7bbc1f452fbeb0f716cd9e01d9","REGISTERED",null]]

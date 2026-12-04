@@ -1,0 +1,14 @@
+E1 start block 12266413n
+  [tx ok] everyday key registers sleeper -> T WITH transfer + set-resolver roles (success, block 12266414)
+  [tx ok] everyday key points sleeper at T (success, block 12266415)
+  roles(sleeper, T) = 1000000000000000000000000000000001000000
+after one hour, check(T): {"listed":true,"name":"sleeper.midacontext.eth","age":3714}
+  [tx ok] admin strips every role from the everyday key on the registry (success, block 12266417)
+  [tx ok] admin strips every role from the everyday key on the resolver (success, block 12266418)
+  [tx ok] deploy PermissionedResolver for 0x777777 (success, block 12266419)
+  [tx ok] thief writes sleeper -> Y on the thief's own resolver (success, block 12266420)
+  [tx ok] thief (name holder) points sleeper at its own resolver (success, block 12266421)
+  [REVERT] thief transfers the sleeper token to Y: The contract function "safeTransferFrom" reverted with the following signature:
+  registry owner of sleeper now 0x7777777777777777777777777777777777777771 status 2
+check.mjs on Y, seconds after the move: {"listed":false,"name":null,"reason":"sleeper.midacontext.eth resolves to this address, but the registry issued that name to 0x7777777777777777777777777777777777777771. The record was changed after the name was issued","age":3737}
+ens-lite on Y: {"listed":false,"name":null,"reason":"The record of sleeper.midacontext.eth was changed after the name was issued."}

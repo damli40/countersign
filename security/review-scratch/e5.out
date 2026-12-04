@@ -1,0 +1,12 @@
+== E5a: one address, two names, the first one disturbed
+  [tx ok] brand issues annex -> A (success, block 12266437)
+  [tx ok] brand issues annex2 -> A (success, block 12266438)
+  [tx ok] annex2 record -> A (success, block 12266439)
+  [tx ok] annex record -> B (a typo, or a thief with the everyday key) (success, block 12266440)
+check.mjs (A): {"listed":true,"name":"annex2.midacontext.eth"}
+ens-lite  (A): {"listed":false,"name":null,"reason":"The record of annex.midacontext.eth was changed after the name was issued."}
+== E5c: the 30 second cache after a revoke
+ens-lite  (LANTERN) before revoke: {"listed":true,"name":"lantern.midacontext.eth"}
+  [tx ok] brand revokes lantern (success, block 12266437)
+check.mjs (LANTERN) after revoke: {"listed":false,"name":null,"reason":"no live name under midacontext.eth resolves to this address"}
+ens-lite  (LANTERN) after revoke, same page session: {"listed":true,"name":"lantern.midacontext.eth"}

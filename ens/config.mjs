@@ -3,11 +3,15 @@
 // written by setup.mjs, so the check has no hard-coded brand, registry or dealer.
 import { readFileSync, existsSync } from 'node:fs'
 import { sepolia, mainnet } from 'viem/chains'
+import { http, fallback } from 'viem'
 
 export const NETWORKS = {
   sepolia: {
     chain: sepolia,
     rpc: process.env.RPC_URL || 'https://ethereum-sepolia-rpc.publicnode.com',
+    // Endpoints for reading. The first two keep full event history (tested 4 Dec 2026). publicnode drops
+    // history older than about 20,000 blocks, so it is last and would fail the log query on its own.
+    readRpcs: ['https://sepolia.gateway.tenderly.co', 'https://eth-sepolia.api.onfinality.io/public', 'https://ethereum-sepolia-rpc.publicnode.com'],
     rootRegistry: '0xb458d6a3a77919449d03e7a6903c26827c1ec43f',
     ethRegistry: '0xd4ebcbbdf463c9c45784603db0ddd499bc44a8b4',
     ethRegistrar: '0xf633e7fc17e2bbe0d0965d18ec1821dcb754a3d3',
@@ -98,3 +102,22 @@ export async function findRegistry(pub, NET, name) {
 // How long a name must have existed before it is payable. A change of payout address is a revoke plus
 // a new name, so this is also the waiting period on address changes. brand.json can set minAgeSeconds.
 export const DEFAULT_MIN_AGE_SECONDS = 3600
+
+// Reading transport: RPC_URL if set (a local fork, or your own endpoint), else the read endpoints in order.
+export const readTransport = NET => process.env.RPC_URL || !NET.readRpcs ? http(NET.rpc) : fallback(NET.readRpcs.map(u => http(u)))
+
+export const rolesAbi = parseAbi(['function roles(uint256 anyId, address account) view returns (uint256)'])
+
+// A label the check will consider: lower-case letters, digits and hyphens only. This rules out look-alikes
+// such as "LANTERN" or "x.lantern", which are different names that read the same to a person.
+export const LABEL_OK = /^[a-z0-9-]+$/
+
+// All LabelRegistered events of a registry, read in chunks so no endpoint's range limit is hit.
+export async function registrationLogs(pub, registry, fromBlock) {
+  const tip = await pub.getBlockNumber(), logs = []
+  for (let from = BigInt(fromBlock); from <= tip; from += 30000n) {
+    const to = from + 29999n > tip ? tip : from + 29999n
+    logs.push(...await pub.getContractEvents({ address: registry, abi: regAbi, eventName: 'LabelRegistered', fromBlock: from, toBlock: to }))
+  }
+  return logs
+}

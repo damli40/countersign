@@ -1,0 +1,22 @@
+midacontext.eth expiry 2026-12-31T20:40:00.000Z ; fork time 2026-12-04T01:08:00.000Z
+-- one minute after midacontext.eth expires (nobody attacked):
+check(LANTERN, brand): {"listed":false,"name":null,"reason":"midacontext.eth has no registry in ENS"}
+check(FIXWELL, repair): {"listed":false,"name":null,"reason":"repair.midacontext.eth has no registry in ENS"}
+-- after the 28 day grace period: available? true
+  [tx ok] deploy UserRegistry for 0x777777 (success, block 12266428)
+  [tx ok] deploy UserRegistry for 0x777777 (success, block 12266429)
+  [tx ok] deploy PermissionedResolver for 0x777777 (success, block 12266430)
+  price 99891073.40464 USDC
+  [tx ok] stranger commits to midacontext.eth (success, block 12266431)
+  [tx ok] approve USDC (success, block 12266432)
+  [tx ok] stranger registers midacontext.eth with its own registry (success, block 12266434)
+  [tx ok] stranger issues lantern -> T in its registry (success, block 12266435)
+  [tx ok] stranger creates the repair list in its registry (success, block 12266436)
+  [tx ok] stranger issues fixwell.repair -> T (success, block 12266437)
+  [tx ok] lantern.midacontext.eth -> T (success, block 12266438)
+  [tx ok] fixwell.repair.midacontext.eth -> T (success, block 12266439)
+-- one hour after the stranger bought the name:
+check.mjs  (T, brand): {"listed":false,"name":null,"reason":"registry mismatch: ENS says 0x323C1Df1e215B7d6b5207Fbb6e372d9BA385878f"}
+check.mjs  (T, repair.midacontext.eth): {"listed":true,"name":"fixwell.repair.midacontext.eth","registry":"0xC201d4C44907229687C926C4167208b3008f6f62"}
+ens-lite   (T, brand) [the demo page]: {"listed":true,"name":"lantern.midacontext.eth","registry":"0x323c1df1e215b7d6b5207fbb6e372d9ba385878f"}
+check.mjs  (real LANTERN, brand): {"listed":false,"name":null,"reason":"registry mismatch: ENS says 0x323C1Df1e215B7d6b5207Fbb6e372d9BA385878f"}

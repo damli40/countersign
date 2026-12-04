@@ -53,6 +53,14 @@ Lantern's roles on its own name: 0.
 Not run, reasoned only:
 - **A12, the look-alike list.** A seller registers `midacontext-official.eth`, lists itself there, and its page says "verify me against midacontext-official.eth". If the agent takes the list name from the seller's page, the check passes. The list name must come from the buyer's side. In this repo it is fixed in code and never read from a page.
 
+## What the table above missed
+
+An independent reviewer, given this table and the code, found attacks that are not in it: swapping a sub-list to
+another registry with the everyday key (paid in the same block), the brand's own name expiring, names issued with
+roles, and the default endpoint dropping event history. It also showed that the reason given for A7 is wrong: the
+transfer is stopped by a registry-wide block, not by the empty role bitmap. The review and what was done about it:
+[evidence/2026-12-04-review.md](evidence/2026-12-04-review.md), [response](evidence/2026-12-04-review-response.md).
+
 ## Timing questions (measured on Sepolia with block timestamps)
 
 - T1: from sending a revoke, how long until the check refuses? 10 trials.

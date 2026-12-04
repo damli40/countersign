@@ -1,0 +1,21 @@
+== E2: sub-list registry swap
+  [tx ok] deploy UserRegistry for 0x777777 (success, block 12266418)
+  [tx ok] deploy PermissionedResolver for 0x777777 (success, block 12266419)
+  [tx ok] thief registers quickfix -> T in the thief's own registry (success, block 12266420)
+  [tx ok] thief sets quickfix.repair.midacontext.eth -> T on the thief's resolver (success, block 12266421)
+before swap, check(T, repair): {"listed":false,"name":null,"registry":"0xebCbBE786186683145113DeCb5a1d3B76763b103","reason":"no live name under repair.midacontext.eth resolves to this address","age":"fixwell.repair.midacontext.eth:9303"}
+  [tx ok] everyday key unregisters the repair list name (success, block 12266423)
+  [tx ok] everyday key re-registers repair pointing at the thief's registry (success, block 12266424)
+same block, check(T, repair): {"listed":true,"name":"quickfix.repair.midacontext.eth","registry":"0xC234ffcEc54123B3b37695DeC300e1A403dDc252","age":"quickfix.repair.midacontext.eth:3720"}
+same block, check(FIXWELL, repair): {"listed":false,"name":null,"registry":"0xC234ffcEc54123B3b37695DeC300e1A403dDc252","reason":"no live name under repair.midacontext.eth resolves to this address","age":"quickfix.repair.midacontext.eth:3720"}
+same block, check(T, brand): {"listed":false,"name":null,"registry":"0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954","reason":"no live name under midacontext.eth resolves to this address","age":"lantern.midacontext.eth:19646,oldmill.midacontext.eth:undefined"}
+== E3: everyday key undoes the stop switch on repair
+before halt, check(FIXWELL, repair): {"listed":true,"name":"fixwell.repair.midacontext.eth","registry":"0xebCbBE786186683145113DeCb5a1d3B76763b103","age":"fixwell.repair.midacontext.eth:5580"}
+  [tx ok] admin HALTS repair (setup.mjs halt --list repair.midacontext.eth) (success, block 12266418)
+halted, check(FIXWELL, repair): {"listed":false,"name":null,"reason":"repair.midacontext.eth has no registry in ENS","age":""}
+halted, check(ADMIN, brand) [E3b: is the halted list label a payable member?]: {"listed":false,"name":null,"registry":"0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954","reason":"repair.midacontext.eth was issued to this address, but its record now points to null. The record was changed after the name was issued","age":"lantern.midacontext.eth:15958,oldmill.midacontext.eth:undefined,repair.midacontext.eth:5686"}
+halted, check(LANTERN, brand) [other list unaffected?]: {"listed":true,"name":"lantern.midacontext.eth","registry":"0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954","age":"lantern.midacontext.eth:15958"}
+  [REVERT] everyday key calls setSubregistry directly (the halt path): The contract function "setSubregistry" reverted with the following signature:
+  [tx ok] everyday key unregisters the halted repair name (success, block 12266419)
+  [tx ok] everyday key re-registers repair with the original registry (success, block 12266420)
+after everyday key, check(FIXWELL, repair): {"listed":true,"name":"fixwell.repair.midacontext.eth","registry":"0xebCbBE786186683145113DeCb5a1d3B76763b103","age":"fixwell.repair.midacontext.eth:5643"}

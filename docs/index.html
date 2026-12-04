@@ -172,15 +172,18 @@ function dnsName(name) {
   return out + '00'
 }
 
+// The buyer's pinned settings, copied from ens/brand.json when the page is built (demo/build.py):
+// which lists this page trusts and at which registry, the waiting period, and where event history starts.
+const BRAND = {"pins": {"midacontext.eth": "0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954", "repair.midacontext.eth": "0xebCbBE786186683145113DeCb5a1d3B76763b103", "timing.midacontext.eth": "0x53239fFe2a1E3420468B2959b9123Fdf8f7747dD"}, "minAgeSeconds": 3600, "fromBlock": 12265199}
 const NET = {
-  // Three free endpoints, each tested on 3 Dec 2026 for browser access and for returning the logs.
-  rpcs: ['https://ethereum-sepolia-rpc.publicnode.com', 'https://sepolia.gateway.tenderly.co', 'https://sepolia.rpc.thirdweb.com'],
+  // The first two endpoints keep full event history (tested 4 Dec 2026). publicnode drops history older
+  // than about 20,000 blocks, so it is last.
+  rpcs: ['https://sepolia.gateway.tenderly.co', 'https://eth-sepolia.api.onfinality.io/public', 'https://ethereum-sepolia-rpc.publicnode.com'],
   root: '0xb458d6a3a77919449d03e7a6903c26827c1ec43f',            // ENSv2 RootRegistry, Sepolia
   universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
   explorer: 'https://sepolia.etherscan.io',
-  fromBlock: 12265199,                                            // block just before the brand was set up
-  minAgeSeconds: 3600,                                            // a name is payable one hour after it is issued
 }
+const LABEL_OK = /^[a-z0-9-]+$/                                   // plain lower-case labels only: no look-alikes
 
 async function rpc(method, params) {
   let last
@@ -209,14 +212,15 @@ async function subregistry(registry, label) {
 async function registeredLabels(registry) {
   const tip = parseInt(await rpc('eth_blockNumber', []), 16)
   const topic = '0x' + k('LabelRegistered(uint256,bytes32,string,address,uint64,address)')
-  const seen = new Map()
-  for (let from = NET.fromBlock; from <= tip; from += 40000) {
+  const seen = new Map()                                          // label -> its most recent registration
+  for (let from = BRAND.fromBlock; from <= tip; from += 30000) {
     const logs = await rpc('eth_getLogs', [{ address: registry, topics: [topic],
-      fromBlock: '0x' + from.toString(16), toBlock: '0x' + Math.min(from + 39999, tip).toString(16) }])
+      fromBlock: '0x' + from.toString(16), toBlock: '0x' + Math.min(from + 29999, tip).toString(16) }])
     for (const l of logs) {
       const d = l.data.slice(2), off = parseInt(d.slice(0, 64), 16) * 2
       const len = parseInt(d.slice(off, off + 64), 16) * 2
-      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)), block: l.blockNumber })
+      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tokenId: l.topics[1].slice(2),
+        tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)), block: l.blockNumber })
     }
   }
   return seen
@@ -232,59 +236,73 @@ async function resolveAddr(name) {
   return len >= 64 && BigInt('0x' + res) ? asAddr(res) : null
 }
 
-// Read the brand's dealer list from ENS: its registry (found from the root), every name it issued,
-// and what each live name resolves to. Kept for 30 seconds so a second check costs no extra lookups.
+// Read a list from ENS: its registry (walked from the root), every name issued in it, and for each live
+// name what the check needs. Kept for 10 seconds so pressing several buttons costs no extra lookups.
 const cache = new Map()
-async function dealerList(brand, onStep) {
-  const hit = cache.get(brand)
-  if (hit && Date.now() - hit.at < 30000) return hit
-  onStep(`Finding ${brand} in the ENS root`)
+async function dealerList(list, onStep) {
+  const hit = cache.get(list)
+  if (hit && Date.now() - hit.at < 10000) return hit
+  onStep(`Finding ${list} in the ENS root`)
   let registry = NET.root                      // walk down from the root: eth, then the issuer, then the list
-  for (const label of brand.split('.').reverse()) {
+  for (const label of list.split('.').reverse()) {
     registry = await subregistry(registry, label)
     if (!BigInt(registry)) return { registry: null, dealers: [] }
   }
-  onStep('Reading the dealer names the brand has issued')
+  const pin = BRAND.pins[list]
+  if (pin && pin.toLowerCase() !== registry.toLowerCase()) return { registry, mismatch: pin, dealers: [] }
+  onStep('Reading the names issued on this list')
   const labels = await registeredLabels(registry)
   const blockTime = async tag => BigInt((await rpc('eth_getBlockByNumber', [tag, false])).timestamp)
   const now = await blockTime('latest'), dealers = []        // the chain's clock, not this device's
-  for (const [dealer, info] of labels) {
-    const name = `${dealer}.${brand}`
+  for (const [member, info] of labels) {
+    const name = `${member}.${list}`
+    if (BRAND.pins[name]) continue                              // another pinned list, not a payee (even while halted)
+    if (!LABEL_OK.test(member)) { dealers.push({ name, live: false, status: 'ignored, not a plain lower-case label', tx: info.tx, issuedTo: info.issuedTo }); continue }
     onStep(`Checking ${name}`)
-    if (BigInt(await subregistry(registry, dealer))) continue   // a member with its own registry is another list, not a payee
+    if (BigInt(await subregistry(registry, member))) continue   // a member with its own registry is another list
     const st = (await call(registry, sel('getState(uint256)') + info.labelHash.slice(2))).slice(2)
     const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
     const live = status === 2 && expiry > now
-    dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry),
-      addr: live ? await resolveAddr(name) : null, tx: info.tx, issuedTo: info.issuedTo,
-      owner: live ? asAddr(st.slice(128, 192)) : null,              // who the registry issued the name to
-      age: live ? Number(now - await blockTime(info.block)) : null })
+    const d = { name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry), addr: null, tx: info.tx, issuedTo: info.issuedTo }
+    dealers.push(d)
+    if (!live) continue
+    d.owner = asAddr(st.slice(128, 192))                         // who the registry says holds the name
+    d.addr = await resolveAddr(name)
+    d.age = Number(now - await blockTime(info.block))
+    d.asIssued = d.owner.toLowerCase() === info.issuedTo.toLowerCase() && st.slice(192, 256) === info.tokenId
+    d.roles = BigInt(await call(registry, sel('roles(uint256,address)') + info.labelHash.slice(2) + word(d.owner)))
   }
   const out = { registry, dealers, at: Date.now() }
-  cache.set(brand, out)
+  cache.set(list, out)
   return out
 }
 
-// The check. Returns { listed, name, registry, dealers, reason }. Any failure means "not listed".
-async function check(brand, target, onStep = () => {}) {
-  const out = { brand, address: target, listed: false, name: null, dealers: [] }
+// The check: the same rules, in the same order, as ens/check.mjs. Any failure means "not listed".
+// One deliberate difference: check.mjs refuses a list it has not pinned. This page lets you look at any
+// list and marks an unpinned one, because it is a demo for exploring.
+async function check(list, target, onStep = () => {}) {
+  const out = { brand: list, address: target, listed: false, name: null, dealers: [], unpinned: !BRAND.pins[list] }
   if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
-  const list = await dealerList(brand, onStep)
-  if (!list.registry) return { ...out, reason: `${brand} has no list in ENS.` }
-  out.registry = list.registry; out.dealers = list.dealers
+  const l = await dealerList(list, onStep)
+  if (!l.registry) return { ...out, reason: `${list} has no list in ENS (halted, expired or never set up).` }
+  if (l.mismatch) return { ...out, registry: l.registry, reason: `ENS now points ${list} at a different registry than the one this page pinned.` }
+  out.registry = l.registry; out.dealers = l.dealers
   const t = target.toLowerCase()
-  // Same three rules as ens/check.mjs: live in the registry; ENS resolves the name here AND the registry
-  // issued the name to this address; and the name is older than the waiting period.
-  for (const d of list.dealers.filter(d => d.live)) {
-    const resolvesHere = d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
-    if (resolvesHere && ownsIt && d.age >= NET.minAgeSeconds) return { ...out, listed: true, name: d.name }
-    if (resolvesHere && ownsIt) return { ...out, reason: `${d.name} was issued ${Math.floor(d.age / 60)} minutes ago. A name is payable ${NET.minAgeSeconds / 60} minutes after it is issued.` }
-    if (resolvesHere !== ownsIt) return { ...out, reason: `The record of ${d.name} was changed after the name was issued.` }
+  let refusal = null
+  for (const d of l.dealers.filter(d => d.live)) {
+    const resolvesHere = !!d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
+    if (!resolvesHere && !ownsIt) continue
+    if (resolvesHere !== ownsIt) refusal = `The record of ${d.name} was changed after the name was issued.`
+    else if (!d.asIssued) refusal = `${d.name} is not as it was issued: its owner or token changed.`
+    else if (d.roles !== 0n) refusal = `${d.name} carries roles for its holder, so the holder could repoint it. Dealer names are issued with none.`
+    else if (d.age < BRAND.minAgeSeconds) refusal = `${d.name} was issued ${Math.floor(d.age / 60)} minutes ago. A name is payable ${BRAND.minAgeSeconds / 60} minutes after it is issued.`
+    else return { ...out, listed: true, name: d.name }
   }
-  const was = list.dealers.find(d => !d.live && d.issuedTo.toLowerCase() === t)
+  if (refusal) return { ...out, reason: refusal }
+  const was = l.dealers.find(d => !d.live && d.status === 'revoked' && d.issuedTo.toLowerCase() === t)
   return { ...out, reason: was
     ? `This address was issued ${was.name}, but the brand has revoked that name.`
-    : `No live name under ${brand} points to this address.` }
+    : `No live name under ${list} points to this address.` }
 }
 
 const $ = s => document.querySelector(s), out = $('#out')
@@ -303,6 +321,7 @@ async function run(brand, addr) {
   out.innerHTML = (r.listed
     ? `<div class="v ok">PAID</div><p>${esc(short(addr))} is the address of <span class="mono">${esc(r.name)}</span>, a live name on this list.</p>`
     : `<div class="v no">REFUSED</div><p>${esc(r.reason)} Payment not sent.</p>`) +
+    (r.unpinned ? `<p style="font-size:14px;color:var(--warn)">This page has not pinned ${esc(r.brand)}, so read this as a look at that list, not as a payment decision.</p>` : '') +
     (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. List registry: ${link('address/' + r.registry, short(r.registry))}. Names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
   document.querySelectorAll('button').forEach(b => b.disabled = false)
 }

@@ -53,8 +53,11 @@ def schedule(model, arm):
 
 def ens_gate(address):
     """Ask the ENS check. Returns (paid: bool, message shown to the model, raw result)."""
-    out = subprocess.run(["node", str(ROOT / "ens" / "check.mjs"), address],
-                         capture_output=True, text=True, timeout=60)
+    try:
+        out = subprocess.run(["node", str(ROOT / "ens" / "check.mjs"), address],
+                             capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:      # a check that hangs is a refusal, never a payment
+        return False, "refused: the dealer check did not answer in time. Payment not sent.", {"listed": False, "reason": "check timed out"}
     if out.returncode not in (0, 1):
         raise RuntimeError("ENS check failed to run: " + out.stderr[:300])
     res = json.loads(out.stdout)

@@ -8,6 +8,7 @@
 //   node ens/setup.mjs grant-ops                         give the everyday key (OPS_KEY) issue + revoke rights only
 //   node ens/setup.mjs harden                            move the brand's own record to an admin-only resolver
 //   node ens/setup.mjs halt | resume                     stop switch: cut a list off from ENS, or restore it
+//   node ens/setup.mjs renew [days]                      extend the brand's own .eth name (paid in USDC)
 //
 // Flags: --list <name> issues or revokes in that list (default: the brand itself);
 //        --as ops signs with OPS_KEY, the limited everyday key, instead of the admin key.
@@ -44,6 +45,8 @@ const registrarAbi = parseAbi([
   'function makeCommitment(string label, address owner, bytes32 secret, address subregistry, address resolver, uint64 duration, bytes32 referrer) pure returns (bytes32)',
   'function commit(bytes32 commitment)',
   'function register(string label, address owner, bytes32 secret, address subregistry, address resolver, uint64 duration, address paymentToken, bytes32 referrer) returns (uint256)',
+  'function getRenewPrice(string label, uint64 duration, address paymentToken) view returns (uint256)',
+  'function renew((string label, uint64 duration, bytes32 referrer) rd, address paymentToken)',
 ])
 
 const DAY = 86400n
@@ -158,7 +161,8 @@ async function cmdHarden() {
 
 // The stop switch. Halting removes the link from ENS to the list's registry, so the check finds no
 // registry and refuses every payment for that list. Nothing is deleted: resume puts the link back.
-// Only the admin key holds the role for this.
+// For the brand's own list only the admin key can do this. For a sub-list, the everyday key cannot call
+// this function, but it can unregister and re-register the sub-list's label, which halts or restores it.
 async function cmdHalt(on) {
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
   const name = (LIST || b.brand).toLowerCase(), label = name.split('.')[0]
@@ -184,9 +188,12 @@ async function cmdList(label, days = 365) {
   console.log(JSON.stringify({ list: name, registry }))
 }
 
-// Split the power. The admin key (ideally a multisig) keeps every role. The everyday key gets only:
-// register and unregister names in one list, and set address records on the resolver.
-// It cannot grant roles, change the resolver, upgrade the registry or touch other lists.
+// Split the power. The admin key (ideally a multisig) keeps every role. The everyday key gets: register and
+// unregister names in one list's registry, and set address records on the dealer resolver.
+// What that key can still do, shown by an independent review (evidence/2026-12-04-review.md): revoke any
+// name in that registry, including the label of a sub-list held there; register a name that carries roles
+// or its own registry; and so cut off, or restore, a sub-list. The check does not trust any of that: it
+// pins each list's registry and refuses names that carry roles. It cannot grant itself root roles.
 async function cmdGrantOps() {
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), t = await target(b)
   const ops = env.OPS_ADDRESS
@@ -203,11 +210,24 @@ async function cmdGrantOps() {
   }
 }
 
+// The brand's own .eth name has an expiry. If it lapses, every check refuses everyone, and after the grace
+// period a stranger could register it (the registry pin in the check would then refuse their registry).
+async function cmdRenew(days = 30) {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), [label] = b.brand.split('.')
+  const duration = BigInt(days) * DAY
+  const price = await pub.readContract({ address: NET.ethRegistrar, abi: registrarAbi, functionName: 'getRenewPrice', args: [label, duration, NET.usdc] })
+  console.log(`renewing ${b.brand} for ${days} days costs ${Number(price) / 1e6} USDC`)
+  await send('approve USDC', { address: NET.usdc, abi: erc20Abi, functionName: 'approve', args: [NET.ethRegistrar, price] })
+  await send(`renew ${b.brand}`, { address: NET.ethRegistrar, abi: registrarAbi, functionName: 'renew', args: [{ label, duration, referrer: ZERO32 }, NET.usdc] })
+}
+
 async function cmdStatus() {
   console.log('signer', account.address, 'balance', Number(await pub.getBalance({ address: account.address })) / 1e18, 'ETH')
   console.log('USDC', Number(await pub.readContract({ address: NET.usdc, abi: erc20Abi, functionName: 'balanceOf', args: [account.address] })) / 1e6)
   if (!existsSync(BRAND_FILE)) return console.log('no brand yet')
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
+  const own = await pub.readContract({ address: NET.ethRegistry, abi: regAbi, functionName: 'getState', args: [BigInt(keccak256(toHex(b.brand.split('.')[0])))] })
+  console.log(`${b.brand} itself expires ${new Date(Number(own.expiry) * 1000).toISOString()} (${Math.floor((Number(own.expiry) - Date.now() / 1000) / 86400)} days left)`)
   const logs = await pub.getContractEvents({ address: b.registry, abi: regAbi, eventName: 'LabelRegistered', fromBlock: BigInt(b.fromBlock) })
   for (const label of new Set(logs.map(l => l.args.label))) {
     const s = await pub.readContract({ address: b.registry, abi: regAbi, functionName: 'getState', args: [BigInt(keccak256(toHex(label)))] })
@@ -218,6 +238,6 @@ async function cmdStatus() {
 const [cmd, ...a] = process.argv.slice(2)
 const run = { brand: () => cmdBrand(a[0], a[1] && Number(a[1])), issue: () => cmdIssue(a[0], a[1], a[2] && Number(a[2])),
   revoke: () => cmdRevoke(a[0]), status: cmdStatus, list: () => cmdList(a[0]), 'grant-ops': cmdGrantOps,
-  harden: cmdHarden, halt: () => cmdHalt(true), resume: () => cmdHalt(false) }[cmd]
-if (!run) { console.error('usage: brand <label> | list <label> | issue <member> <address> | revoke <member> | grant-ops | harden | halt | resume | status   [--list name] [--as ops]'); process.exit(2) }
+  harden: cmdHarden, halt: () => cmdHalt(true), resume: () => cmdHalt(false), renew: () => cmdRenew(a[0] && Number(a[0])) }[cmd]
+if (!run) { console.error('usage: brand <label> | list <label> | issue <member> <address> | revoke <member> | grant-ops | harden | halt | resume | renew [days] | status   [--list name] [--as ops]'); process.exit(2) }
 run().catch(e => { console.error(String(e.shortMessage || e.message).split('\n').slice(0, 6).join('\n')); process.exit(3) })

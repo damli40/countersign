@@ -1,0 +1,12 @@
+== E6b: odd labels issued by the everyday key, each with its record set to T
+  [tx ok] register "x.lantern" -> T (success, block 12266458)
+  [tx ok] record for x.lantern.midacontext.eth -> T (success, block 12266459)
+  [tx ok] register "LANTERN" -> T (success, block 12266460)
+  [tx ok] record for LANTERN.midacontext.eth -> T (success, block 12266461)
+  [tx ok] register "[28f7bbc1f452fbeb0f716cd" -> T (success, block 12266462)
+  [tx ok] record for [28f7bbc1f452fbeb0f716cd.midacontext.eth -> T (success, block 12266463)
+immediately, check.mjs (T): {"listed":false,"name":null,"reason":"[28f7bbc1f452fbeb0f716cd9e01d985a1dd577f7c3edb20e05e4d8d4d2359b64].midacontext.eth was issued 4 seconds ago. A name is payable 3600 seconds after it is issued"}
+after 1h, check.mjs (T): {"listed":true,"name":"x.lantern.midacontext.eth"}
+entries: [["lantern.midacontext.eth","REGISTERED","0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a"],["oldmill.midacontext.eth","AVAILABLE",null],["x.lantern.midacontext.eth","REGISTERED","0x7777777777777777777777777777777777777792"]]
+after 1h, ens-lite (T): {"listed":true,"name":"x.lantern.midacontext.eth"}
+viem resolves [h].midacontext.eth -> 0x7777777777777777777777777777777777777792
