@@ -1,0 +1,169 @@
+{
+ "ran_at": "2026-12-04T00:40:12.883Z",
+ "fork_block": 12266285,
+ "thief": "0xd98171E45E640247Cb4B1F3bBE105635E1FFc383",
+ "stranger": "0x9b48ce734cDDc2881CE3E77f71A22B1648A6Ba14",
+ "rows": [
+  {
+   "id": "A1",
+   "step": "everyday key repoints lantern to the thief",
+   "call": "setAddress(0x076c616e7465726e0b6d696461636f6e7465787403, 60, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": false,
+   "error": null,
+   "check_pays_attacker": true,
+   "check_pays_attacker_detail": "lantern.midacontext.eth",
+   "check_pays_real_dealer": false,
+   "check_pays_real_dealer_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A2",
+   "step": "everyday key repoints the brand's own record",
+   "call": "setAddress(0x0b6d696461636f6e746578740365746800, 60, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": false,
+   "error": null,
+   "note": "midacontext.eth now resolves to 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383; thief is 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383",
+   "check_pays_attacker": false,
+   "check_pays_attacker_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A3",
+   "step": "everyday key registers outlet for the thief",
+   "call": "register(outlet, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804120752)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": false,
+   "error": null
+  },
+  {
+   "id": "A3",
+   "step": "everyday key points outlet at the thief",
+   "call": "setAddress(0x066f75746c65740b6d696461636f6e746578740365, 60, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": false,
+   "error": null,
+   "check_pays_attacker": true,
+   "check_pays_attacker_detail": "outlet.midacontext.eth"
+  },
+  {
+   "id": "A4",
+   "step": "everyday key grants itself all roles on the registry",
+   "call": "grantRootRoles(bitmap, 0x62E4287cd2EC4033226eed16e024609c46422404)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": true,
+   "error": "0xd1a3b355"
+  },
+  {
+   "id": "A4",
+   "step": "everyday key grants itself all roles on the resolver",
+   "call": "grantRootRoles(bitmap, 0x62E4287cd2EC4033226eed16e024609c46422404)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": true,
+   "error": "0xd1a3b355"
+  },
+  {
+   "id": "A5",
+   "step": "everyday key unregisters lantern",
+   "call": "unregister(bitmap)",
+   "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
+   "reverted": false,
+   "error": null,
+   "check_pays_real_dealer": false,
+   "check_pays_real_dealer_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A6",
+   "step": "stranger repoints lantern",
+   "call": "setAddress(0x076c616e7465726e0b6d696461636f6e7465787403, 60, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383)",
+   "from": "0x9b48ce734cDDc2881CE3E77f71A22B1648A6Ba14",
+   "reverted": true,
+   "error": "0x4b27a133",
+   "check_pays_attacker": false,
+   "check_pays_attacker_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A6",
+   "step": "stranger registers a name",
+   "call": "register(outlet, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804120781)",
+   "from": "0x9b48ce734cDDc2881CE3E77f71A22B1648A6Ba14",
+   "reverted": true,
+   "error": "0x4b27a133"
+  },
+  {
+   "id": "A6",
+   "step": "stranger unregisters lantern",
+   "call": "unregister(bitmap)",
+   "from": "0x9b48ce734cDDc2881CE3E77f71A22B1648A6Ba14",
+   "reverted": true,
+   "error": "0x4b27a133"
+  },
+  {
+   "id": "A7",
+   "step": "dealer repoints its own name",
+   "call": "setAddress(0x076c616e7465726e0b6d696461636f6e7465787403, 60, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383)",
+   "from": "0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a",
+   "reverted": true,
+   "error": "0x4b27a133"
+  },
+  {
+   "id": "A7",
+   "step": "dealer transfers its name's token to another wallet",
+   "call": "safeTransferFrom(0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383, bitmap, 1, 0x)",
+   "from": "0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a",
+   "reverted": true,
+   "error": "0x54838f98",
+   "check_pays_attacker": false,
+   "check_pays_attacker_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A8",
+   "step": "brand revokes lantern one block after the check said yes",
+   "call": "unregister(bitmap)",
+   "from": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
+   "reverted": false,
+   "error": null,
+   "check_pays_real_dealer": false,
+   "check_pays_real_dealer_detail": "no live name under midacontext.eth resolves to this address",
+   "note": "check said listed=true at block 12266285; revoke mined at block 12266286. A payment sent on the earlier answer would still go: the check and the payment are separate steps."
+  },
+  {
+   "id": "A10",
+   "step": "brand issues shortlived with a 2 minute term",
+   "call": "register(shortlived, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1796344776)",
+   "from": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
+   "reverted": false,
+   "error": null
+  },
+  {
+   "id": "A10",
+   "step": "point shortlived at its holder",
+   "call": "setAddress(0x0a73686f72746c697665640b6d696461636f6e7465, 60, 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383)",
+   "from": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
+   "reverted": false,
+   "error": null,
+   "check_pays_before_expiry": false,
+   "check_pays_before_expiry_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A10",
+   "step": "ten minutes later, past the term (chain clock moved forward)",
+   "call": "read only",
+   "from": "-",
+   "reverted": false,
+   "error": null,
+   "note": "registry status 0 (0 = available, 2 = registered), expiry 1796344776; ENS resolves it to 0xd98171E45E640247Cb4B1F3bBE105635E1FFc383. The check's own clock is the wall clock, which the fork cannot move, so the ENS result is the evidence here.",
+   "check_pays_attacker": false,
+   "check_pays_attacker_detail": "no live name under midacontext.eth resolves to this address"
+  },
+  {
+   "id": "A11",
+   "step": "check a real dealer with the RPC endpoint unreachable",
+   "call": "node ens/check.mjs <lantern>",
+   "from": "-",
+   "reverted": false,
+   "error": null,
+   "check_pays_real_dealer": false,
+   "note": "exit code 1; {\"address\":\"0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a\",\"listed\":false,\"reason\":\"check error: HTTP request failed.\"}"
+  }
+ ]
+}

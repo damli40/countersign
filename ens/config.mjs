@@ -73,6 +73,9 @@ export const regAbi = parseAbi([
   'function grantRootRoles(uint256 roleBitmap, address account) returns (bool)',
   'function revokeRootRoles(uint256 roleBitmap, address account) returns (bool)',
   'function hasRootRoles(uint256 roleBitmap, address account) view returns (bool)',
+  'function setResolver(uint256 anyId, address resolver)',
+  'function setSubregistry(uint256 anyId, address registry)',
+  'function getResolver(string label) view returns (address)',
   'event LabelRegistered(uint256 indexed tokenId, bytes32 indexed labelHash, string label, address owner, uint64 expiry, address indexed sender)',
 ])
 
@@ -91,3 +94,7 @@ export async function findRegistry(pub, NET, name) {
   }
   return registry
 }
+
+// How long a name must have existed before it is payable. A change of payout address is a revoke plus
+// a new name, so this is also the waiting period on address changes. brand.json can set minAgeSeconds.
+export const DEFAULT_MIN_AGE_SECONDS = 3600

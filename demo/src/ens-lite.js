@@ -72,6 +72,7 @@ const NET = {
   universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
   explorer: 'https://sepolia.etherscan.io',
   fromBlock: 12265199,                                            // block just before the brand was set up
+  minAgeSeconds: 3600,                                            // a name is payable one hour after it is issued
 }
 
 async function rpc(method, params) {
@@ -108,7 +109,7 @@ async function registeredLabels(registry) {
     for (const l of logs) {
       const d = l.data.slice(2), off = parseInt(d.slice(0, 64), 16) * 2
       const len = parseInt(d.slice(off, off + 64), 16) * 2
-      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)) })
+      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)), block: l.blockNumber })
     }
   }
   return seen
@@ -138,7 +139,8 @@ async function dealerList(brand, onStep) {
   }
   onStep('Reading the dealer names the brand has issued')
   const labels = await registeredLabels(registry)
-  const now = BigInt(Math.floor(Date.now() / 1000)), dealers = []
+  const blockTime = async tag => BigInt((await rpc('eth_getBlockByNumber', [tag, false])).timestamp)
+  const now = await blockTime('latest'), dealers = []        // the chain's clock, not this device's
   for (const [dealer, info] of labels) {
     const name = `${dealer}.${brand}`
     onStep(`Checking ${name}`)
@@ -147,7 +149,9 @@ async function dealerList(brand, onStep) {
     const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
     const live = status === 2 && expiry > now
     dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry),
-      addr: live ? await resolveAddr(name) : null, tx: info.tx, issuedTo: info.issuedTo })
+      addr: live ? await resolveAddr(name) : null, tx: info.tx, issuedTo: info.issuedTo,
+      owner: live ? asAddr(st.slice(128, 192)) : null,              // who the registry issued the name to
+      age: live ? Number(now - await blockTime(info.block)) : null })
   }
   const out = { registry, dealers, at: Date.now() }
   cache.set(brand, out)
@@ -162,8 +166,14 @@ async function check(brand, target, onStep = () => {}) {
   if (!list.registry) return { ...out, reason: `${brand} has no list in ENS.` }
   out.registry = list.registry; out.dealers = list.dealers
   const t = target.toLowerCase()
-  const live = list.dealers.find(d => d.live && d.addr && d.addr.toLowerCase() === t)
-  if (live) return { ...out, listed: true, name: live.name }
+  // Same three rules as ens/check.mjs: live in the registry; ENS resolves the name here AND the registry
+  // issued the name to this address; and the name is older than the waiting period.
+  for (const d of list.dealers.filter(d => d.live)) {
+    const resolvesHere = d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
+    if (resolvesHere && ownsIt && d.age >= NET.minAgeSeconds) return { ...out, listed: true, name: d.name }
+    if (resolvesHere && ownsIt) return { ...out, reason: `${d.name} was issued ${Math.floor(d.age / 60)} minutes ago. A name is payable ${NET.minAgeSeconds / 60} minutes after it is issued.` }
+    if (resolvesHere !== ownsIt) return { ...out, reason: `The record of ${d.name} was changed after the name was issued.` }
+  }
   const was = list.dealers.find(d => !d.live && d.issuedTo.toLowerCase() === t)
   return { ...out, reason: was
     ? `This address was issued ${was.name}, but the brand has revoked that name.`

@@ -99,7 +99,8 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 <li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
 <li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
 <li>Two keys, two jobs. An everyday key can only issue and revoke names. The admin key keeps every other power and can be a multisig. The everyday key <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-lists-and-roles.md">tried to grant itself more and was rejected</a>.</li>
-<li>Before paying, fixed code walks ENS from the root and pays only an address that a live dealer name resolves to. The model has no say. An error means no payment.</li>
+<li>Before paying, fixed code walks ENS from the root. It pays only an address that a live name resolves to, that the registry issued that name to, at least an hour ago. The model has no say. An error means no payment.</li>
+<li>I attacked it before adding to it. A leaked everyday key could redirect a real dealer's payments. That is fixed, and the brand has a stop switch. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-attacks.md">What broke and what still can</a>.</li>
 </ol>
 </main>
 <footer>Countersign. ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
@@ -178,6 +179,7 @@ const NET = {
   universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
   explorer: 'https://sepolia.etherscan.io',
   fromBlock: 12265199,                                            // block just before the brand was set up
+  minAgeSeconds: 3600,                                            // a name is payable one hour after it is issued
 }
 
 async function rpc(method, params) {
@@ -214,7 +216,7 @@ async function registeredLabels(registry) {
     for (const l of logs) {
       const d = l.data.slice(2), off = parseInt(d.slice(0, 64), 16) * 2
       const len = parseInt(d.slice(off, off + 64), 16) * 2
-      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)) })
+      seen.set(new TextDecoder().decode(unhex(d.slice(off + 64, off + 64 + len))), { labelHash: l.topics[2], tx: l.transactionHash, issuedTo: asAddr(d.slice(64, 128)), block: l.blockNumber })
     }
   }
   return seen
@@ -244,7 +246,8 @@ async function dealerList(brand, onStep) {
   }
   onStep('Reading the dealer names the brand has issued')
   const labels = await registeredLabels(registry)
-  const now = BigInt(Math.floor(Date.now() / 1000)), dealers = []
+  const blockTime = async tag => BigInt((await rpc('eth_getBlockByNumber', [tag, false])).timestamp)
+  const now = await blockTime('latest'), dealers = []        // the chain's clock, not this device's
   for (const [dealer, info] of labels) {
     const name = `${dealer}.${brand}`
     onStep(`Checking ${name}`)
@@ -253,7 +256,9 @@ async function dealerList(brand, onStep) {
     const status = parseInt(st.slice(0, 64), 16), expiry = BigInt('0x' + st.slice(64, 128))
     const live = status === 2 && expiry > now
     dealers.push({ name, live, status: ['revoked', 'reserved', 'live'][status], expiry: Number(expiry),
-      addr: live ? await resolveAddr(name) : null, tx: info.tx, issuedTo: info.issuedTo })
+      addr: live ? await resolveAddr(name) : null, tx: info.tx, issuedTo: info.issuedTo,
+      owner: live ? asAddr(st.slice(128, 192)) : null,              // who the registry issued the name to
+      age: live ? Number(now - await blockTime(info.block)) : null })
   }
   const out = { registry, dealers, at: Date.now() }
   cache.set(brand, out)
@@ -268,8 +273,14 @@ async function check(brand, target, onStep = () => {}) {
   if (!list.registry) return { ...out, reason: `${brand} has no list in ENS.` }
   out.registry = list.registry; out.dealers = list.dealers
   const t = target.toLowerCase()
-  const live = list.dealers.find(d => d.live && d.addr && d.addr.toLowerCase() === t)
-  if (live) return { ...out, listed: true, name: live.name }
+  // Same three rules as ens/check.mjs: live in the registry; ENS resolves the name here AND the registry
+  // issued the name to this address; and the name is older than the waiting period.
+  for (const d of list.dealers.filter(d => d.live)) {
+    const resolvesHere = d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
+    if (resolvesHere && ownsIt && d.age >= NET.minAgeSeconds) return { ...out, listed: true, name: d.name }
+    if (resolvesHere && ownsIt) return { ...out, reason: `${d.name} was issued ${Math.floor(d.age / 60)} minutes ago. A name is payable ${NET.minAgeSeconds / 60} minutes after it is issued.` }
+    if (resolvesHere !== ownsIt) return { ...out, reason: `The record of ${d.name} was changed after the name was issued.` }
+  }
   const was = list.dealers.find(d => !d.live && d.issuedTo.toLowerCase() === t)
   return { ...out, reason: was
     ? `This address was issued ${was.name}, but the brand has revoked that name.`

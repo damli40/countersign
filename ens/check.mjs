@@ -7,13 +7,14 @@
 // repair.midacontext.eth its authorized repair partners. With no list given, the brand in
 // brand.json is used.
 //
-// Listed means: some name <member>.<list> was registered in that registry, it is REGISTERED now
-// with an expiry in the future, and ENS resolves it (through the Universal Resolver, from the
-// root down) to exactly this address. Anything else is refused, including any lookup error:
-// when in doubt, do not pay.
+// Listed means all of: a name <member>.<list> is REGISTERED and unexpired in that registry; ENS
+// resolves it (Universal Resolver, from the root down) to exactly this address; the registry
+// records this same address as the name's owner; and the name is older than the waiting period.
+// Resolving the name is not enough: a revoked name can still resolve if its old record remains.
+// Anything else is refused, including any lookup error: when in doubt, do not pay.
 // Exit code 0 = listed, 1 = not listed. Prints one JSON object.
 import { createPublicClient, http, keccak256, toHex, getAddress, isAddress } from 'viem'
-import { NETWORKS, STATUS, loadBrand, regAbi, findRegistry, ZERO } from './config.mjs'
+import { NETWORKS, STATUS, loadBrand, regAbi, findRegistry, ZERO, DEFAULT_MIN_AGE_SECONDS } from './config.mjs'
 
 export async function check(target, listName) {
   const b = loadBrand()
@@ -31,19 +32,41 @@ export async function check(target, listName) {
     return { ...out, reason: `registry mismatch: ENS says ${registry}` }
   out.registry = registry
 
-  const now = BigInt(Math.floor(Date.now() / 1000))
+  // Three fixed rules, all read from the chain. The clock is the chain's clock, not this machine's.
+  //  1. The name is registered and unexpired in the list's registry.
+  //  2. Owner binding: ENS resolves the name to this address AND the registry records this address as
+  //     the name's owner. The owner is set when the name is issued and cannot be changed without a
+  //     revoke and a new registration, so repointing the resolver record alone pays nobody.
+  //  3. Waiting period: the name was registered at least minAgeSeconds ago.
+  const now = (await pub.getBlock()).timestamp
+  const minAge = BigInt(b.minAgeSeconds ?? DEFAULT_MIN_AGE_SECONDS)
   const logs = await pub.getContractEvents({ address: registry, abi: regAbi, eventName: 'LabelRegistered', fromBlock: BigInt(b.fromBlock) })
-  for (const member of new Set(logs.map(l => l.args.label))) {
+  const latest = new Map(logs.map(l => [l.args.label, l]))       // the most recent registration of each label
+  let refusal = null
+  for (const [member, log] of latest) {
     const name = `${member}.${list}`
     // A member that has its own registry is another list (for example repair.midacontext.eth), not a payee.
     if (await pub.readContract({ address: registry, abi: regAbi, functionName: 'getSubregistry', args: [member] }) !== ZERO) continue
     const s = await pub.readContract({ address: registry, abi: regAbi, functionName: 'getState', args: [BigInt(keccak256(toHex(member)))] })
     const live = STATUS[s.status] === 'REGISTERED' && s.expiry > now
-    const resolved = live ? await pub.getEnsAddress({ name }) : null
-    out.checked.push({ name, status: STATUS[s.status], expiry: Number(s.expiry), resolves_to: resolved })
-    if (live && resolved && getAddress(resolved) === want) return { ...out, listed: true, name }
+    const entry = { name, status: STATUS[s.status], expiry: Number(s.expiry), owner: live ? s.latestOwner : null, resolves_to: null }
+    out.checked.push(entry)
+    if (!live) continue
+    const resolved = await pub.getEnsAddress({ name })
+    entry.resolves_to = resolved
+    const age = now - (await pub.getBlock({ blockNumber: log.blockNumber })).timestamp
+    entry.age_seconds = Number(age)
+    const resolvesHere = resolved && getAddress(resolved) === want
+    const ownsIt = getAddress(s.latestOwner) === want
+    if (resolvesHere && !ownsIt)
+      refusal = `${name} resolves to this address, but the registry issued that name to ${s.latestOwner}. The record was changed after the name was issued`
+    else if (ownsIt && !resolvesHere)
+      refusal = `${name} was issued to this address, but its record now points to ${resolved}. The record was changed after the name was issued`
+    else if (resolvesHere && ownsIt && age < minAge)
+      refusal = `${name} was issued ${age} seconds ago. A name is payable ${minAge} seconds after it is issued`
+    else if (resolvesHere && ownsIt) return { ...out, listed: true, name }
   }
-  return { ...out, reason: `no live name under ${list} resolves to this address` }
+  return { ...out, reason: refusal || `no live name under ${list} resolves to this address` }
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

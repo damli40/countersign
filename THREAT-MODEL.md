@@ -1,7 +1,7 @@
 # Threat model: the payout-address path
 
-Written and committed on 4 December 2026, 01:40 Lagos time, **before any attack was run**. Results are in
-[evidence/2026-12-04-attacks.md](evidence/2026-12-04-attacks.md) once they exist. The "prediction" column is
+Written and committed on 4 December 2026 at 01:36 Lagos time (commit `087c2ac`), **before any attack was run**.
+Results: [evidence/2026-12-04-attacks.md](evidence/2026-12-04-attacks.md). The table below is unchanged since that commit, apart from this paragraph. The "prediction" column is
 what I expected before running; a wrong prediction stays in this file.
 
 ## What is being protected

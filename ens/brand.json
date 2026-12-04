@@ -4,5 +4,11 @@
   "registry": "0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954",
   "resolver": "0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B",
   "owner": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
-  "fromBlock": 12265199
+  "fromBlock": 12265199,
+  "lists": {
+    "repair.midacontext.eth": "0xebCbBE786186683145113DeCb5a1d3B76763b103",
+    "timing.midacontext.eth": "0x53239fFe2a1E3420468B2959b9123Fdf8f7747dD"
+  },
+  "minAgeSeconds": 3600,
+  "adminResolver": "0x63c2DC415C996020DD6294d4C968eC81ACc18F1B"
 }

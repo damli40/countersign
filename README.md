@@ -29,11 +29,13 @@ Full numbers, ranges and limits: [evidence/2026-12-03-results-240.md](evidence/2
 
 1. **The brand owns the list.** The brand registers `midacontext.eth` and deploys its own ENSv2 registry under it (a `UserRegistry` proxy from the ENS `VerifiableFactory`), plus a `PermissionedResolver`.
 2. **A dealer is a name.** The brand registers `lantern.midacontext.eth` in that registry and points it at the dealer's pay-to address. The name is issued with an empty role bitmap, so the dealer cannot transfer it or change where it points. Names expire.
-3. **Dropping a dealer is one transaction.** The brand calls `unregister`. The name stops resolving at once.
-4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the brand's registry, reads every dealer name the brand issued (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if a live name resolves to the exact pay-to address. Any error means no payment.
+3. **Dropping a dealer is one transaction.** The brand calls `unregister` and the check refuses that dealer from the next block (measured: a median of 9 seconds after the transaction is sent). Resolving a name is not enough to trust it: an earlier version of this README said a revoked name "stops resolving at once", and an attack test showed it kept resolving through the brand's resolver. The check was never fooled, because it asks the registry whether the name is still registered. The record is now cleared on revoke as well.
+4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the brand's registry, reads every dealer name the brand issued (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if three things hold: a live name resolves to the exact pay-to address, the registry issued that name to that same address, and the name is at least an hour old. Any error means no payment.
 
 5. **Any claim, same check.** A list is any ENS name with its own registry. `midacontext.eth` holds dealers; `repair.midacontext.eth` holds repair partners. `node ens/check.mjs <address> repair.midacontext.eth` asks the same question of a different list. This covers claims of the form "X is on the issuer's list", not ratings or other judgements.
 6. **Two keys.** An everyday key holds only the roles to issue and revoke names. The admin key keeps everything else and can be a multisig (not deployed here: the admin is one test key). The everyday key tried to grant itself more rights and the registry rejected it: [evidence/2026-12-04-lists-and-roles.md](evidence/2026-12-04-lists-and-roles.md).
+
+7. **Attacked before it was extended.** A table of attacks was committed first, then run on a fork of Sepolia. Two got through: a leaked everyday key could redirect a real dealer's payments, and could issue a fake dealer that passed at once. The first is closed, the second now meets a waiting period, and the brand has a stop switch that halts a whole list. What broke, the fix, the timings and what can still go wrong: [THREAT-MODEL.md](THREAT-MODEL.md), [evidence/2026-12-04-attacks.md](evidence/2026-12-04-attacks.md).
 
 Without ENSv2, this would be a list on the brand's own server that every agent has to trust and find. With it, the list is the brand's namespace: the registry enforces who can issue and revoke, and any agent can check it with a plain read.
 
@@ -77,8 +79,14 @@ node ens/setup.mjs revoke dealer1
 node ens/setup.mjs list repair                 # a second claim list: repair.yourbrand.eth
 node ens/setup.mjs grant-ops                   # give OPS_ADDRESS in .env issue + revoke rights only
 node ens/setup.mjs issue fixwell 0xAddr --list repair.yourbrand.eth --as ops
+node ens/setup.mjs harden                      # move the brand's own record to an admin-only resolver
+node ens/setup.mjs halt --list repair.yourbrand.eth      # stop switch; `resume` restores it
 node ens/setup.mjs status
 ```
+
+A name is payable one hour after it is issued (`minAgeSeconds` in `ens/brand.json`).
+
+To rerun the attacks on a local fork: `anvil --fork-url <sepolia rpc> --chain-id 11155111`, then `RPC_URL=http://127.0.0.1:8545 node security/attacks.mjs`.
 
 To watch one live agent run on screen (about 1.5 cents): `python3 tests/demo.py sonnet 3`.
 
@@ -92,6 +100,9 @@ The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/ind
 - Payments in the tests are simulated. The ENS check in arm 3 ran live on Sepolia for every payment attempt.
 - The check stops the money. It does not stop the model being fooled: both models still chose the fake dealer every time.
 - After a refusal the agent sometimes gives up (3 of 40 for Sonnet, 9 of 40 for Muse). The refusal message does not yet point to the brand's listed dealers.
+- A fake dealer issued with a stolen everyday key becomes payable after the one-hour waiting period unless someone revokes it first. Nothing watches new registrations yet.
+- The check and the payment are two steps, so a payment sent on an answer from one block earlier still goes.
+- Payouts are on-chain addresses only. Off-chain payouts are not built.
 - The check lists dealer names from event logs. An RPC endpoint that has dropped old logs would make the check refuse everyone, which fails safe but blocks real dealers.
 - The brand must hold the roles that let it revoke names. That is the point of the design, and it means dealers trust the brand's admin key. Here that key is a single test key, not a multisig.
 

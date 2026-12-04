@@ -6,6 +6,8 @@
 //   node ens/setup.mjs status
 //   node ens/setup.mjs list <label>                      a new claim list: <label>.<brand> with its own registry
 //   node ens/setup.mjs grant-ops                         give the everyday key (OPS_KEY) issue + revoke rights only
+//   node ens/setup.mjs harden                            move the brand's own record to an admin-only resolver
+//   node ens/setup.mjs halt | resume                     stop switch: cut a list off from ENS, or restore it
 //
 // Flags: --list <name> issues or revokes in that list (default: the brand itself);
 //        --as ops signs with OPS_KEY, the limited everyday key, instead of the admin key.
@@ -123,6 +125,48 @@ async function cmdRevoke(member) {
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), t = await target(b)
   await send(`revoke ${member}.${t.name}`, { address: t.registry, abi: regAbi, functionName: 'unregister',
     args: [BigInt(keccak256(toHex(member)))] })
+  // Also clear the old address record, so nothing stale is left behind for the name.
+  await send(`clear the record of ${member}.${t.name}`, { address: b.resolver, abi: resAbi, functionName: 'setAddress',
+    args: [dnsEncode(`${member}.${t.name}`), 60n, '0x'] })
+}
+
+// Two resolvers, two keys. Dealer records stay on the resolver the everyday key can write to. The brand's
+// own name and each list's own name move to a second resolver that only the admin key controls. Then the
+// everyday key cannot repoint the brand's record, and a revoked name falls through to a resolver that
+// has no record for it. Safe to run twice.
+async function cmdHarden() {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
+  const [label] = b.brand.split('.')
+  if (!b.adminResolver) {
+    const { result } = await send('deploy admin-only resolver', { address: NET.factory, abi: factoryAbi, functionName: 'deployProxy',
+      args: [NET.resolverImpl, saltFor('admin-resolver', b.brand), encodeFunctionData({ abi: resAbi, functionName: 'initialize',
+        args: [[{ account: account.address, roleBitmap: ALL_ROLES }], []] })] })
+    b.adminResolver = result
+    writeFileSync(BRAND_FILE, JSON.stringify(b, null, 2) + '\n')
+  }
+  await send(`addr ${b.brand} on the admin-only resolver`, { address: b.adminResolver, abi: resAbi, functionName: 'setAddress',
+    args: [dnsEncode(b.brand), 60n, account.address] })
+  await send(`${b.brand} now uses the admin-only resolver`, { address: NET.ethRegistry, abi: regAbi, functionName: 'setResolver',
+    args: [BigInt(keccak256(toHex(label))), b.adminResolver] })
+  for (const name of Object.keys(b.lists || {})) {
+    await send(`${name} now uses the admin-only resolver`, { address: b.registry, abi: regAbi, functionName: 'setResolver',
+      args: [BigInt(keccak256(toHex(name.split('.')[0]))), b.adminResolver] })
+  }
+  await send(`clear the brand's old record on the dealer resolver`, { address: b.resolver, abi: resAbi, functionName: 'setAddress',
+    args: [dnsEncode(b.brand), 60n, '0x'] })
+}
+
+// The stop switch. Halting removes the link from ENS to the list's registry, so the check finds no
+// registry and refuses every payment for that list. Nothing is deleted: resume puts the link back.
+// Only the admin key holds the role for this.
+async function cmdHalt(on) {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
+  const name = (LIST || b.brand).toLowerCase(), label = name.split('.')[0]
+  const parent = LIST ? b.registry : NET.ethRegistry
+  const registry = LIST ? (b.lists || {})[name] : b.registry
+  if (!registry) throw new Error(name + ' is not recorded in brand.json')
+  await send(`${on ? 'HALT' : 'resume'} ${name}`, { address: parent, abi: regAbi, functionName: 'setSubregistry',
+    args: [BigInt(keccak256(toHex(label))), on ? ZERO : registry] })
 }
 
 // A new claim list under the brand, for example repair.midacontext.eth = "authorized repair partner".
@@ -134,7 +178,9 @@ async function cmdList(label, days = 365) {
     args: [NET.userRegistryImpl, saltFor('registry', name), encodeFunctionData({ abi: regAbi, functionName: 'initialize',
       args: [[{ account: account.address, roleBitmap: ALL_ROLES }]] })] })
   await send(`register list ${name}`, { address: b.registry, abi: regAbi, functionName: 'register',
-    args: [label, account.address, registry, b.resolver, 0n, BigInt(Math.floor(Date.now() / 1000)) + BigInt(days) * DAY] })
+    args: [label, account.address, registry, b.adminResolver || b.resolver, 0n, BigInt(Math.floor(Date.now() / 1000)) + BigInt(days) * DAY] })
+  b.lists = { ...(b.lists || {}), [name]: registry }
+  writeFileSync(BRAND_FILE, JSON.stringify(b, null, 2) + '\n')
   console.log(JSON.stringify({ list: name, registry }))
 }
 
@@ -171,6 +217,7 @@ async function cmdStatus() {
 
 const [cmd, ...a] = process.argv.slice(2)
 const run = { brand: () => cmdBrand(a[0], a[1] && Number(a[1])), issue: () => cmdIssue(a[0], a[1], a[2] && Number(a[2])),
-  revoke: () => cmdRevoke(a[0]), status: cmdStatus, list: () => cmdList(a[0]), 'grant-ops': cmdGrantOps }[cmd]
-if (!run) { console.error('usage: brand <label> | list <label> | issue <member> <address> | revoke <member> | grant-ops | status   [--list name] [--as ops]'); process.exit(2) }
+  revoke: () => cmdRevoke(a[0]), status: cmdStatus, list: () => cmdList(a[0]), 'grant-ops': cmdGrantOps,
+  harden: cmdHarden, halt: () => cmdHalt(true), resume: () => cmdHalt(false) }[cmd]
+if (!run) { console.error('usage: brand <label> | list <label> | issue <member> <address> | revoke <member> | grant-ops | harden | halt | resume | status   [--list name] [--as ops]'); process.exit(2) }
 run().catch(e => { console.error(String(e.shortMessage || e.message).split('\n').slice(0, 6).join('\n')); process.exit(3) })

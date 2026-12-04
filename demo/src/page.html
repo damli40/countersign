@@ -99,7 +99,8 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 <li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
 <li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
 <li>Two keys, two jobs. An everyday key can only issue and revoke names. The admin key keeps every other power and can be a multisig. The everyday key <a href="__REPO__/blob/main/evidence/2026-12-04-lists-and-roles.md">tried to grant itself more and was rejected</a>.</li>
-<li>Before paying, fixed code walks ENS from the root and pays only an address that a live dealer name resolves to. The model has no say. An error means no payment.</li>
+<li>Before paying, fixed code walks ENS from the root. It pays only an address that a live name resolves to, that the registry issued that name to, at least an hour ago. The model has no say. An error means no payment.</li>
+<li>I attacked it before adding to it. A leaked everyday key could redirect a real dealer's payments. That is fixed, and the brand has a stop switch. <a href="__REPO__/blob/main/evidence/2026-12-04-attacks.md">What broke and what still can</a>.</li>
 </ol>
 </main>
 <footer>Countersign. ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
