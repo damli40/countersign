@@ -1,36 +1,36 @@
 {
- "ran_at": "2026-12-04T09:35:42.955Z",
- "fork_block": 12268713,
- "thief": "0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab",
- "stranger": "0xfc4Bd1448dF2729F9b0D41E60df8AEcBF57cCea2",
+ "ran_at": "2026-12-04T10:33:32.008Z",
+ "fork_block": 12268967,
+ "thief": "0x86D347c5C82d9cF221ec7538C47eeED7E7314d36",
+ "stranger": "0x9193A062D36C718Add2CD7156Ab03A0a5580A062",
  "rows": [
   {
    "id": "A1",
    "step": "everyday key repoints lantern to the thief",
-   "call": "setAddress(0x076c616e7465726e076465616c6572730b6d696461, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
+   "call": "setAddress(0x076c616e7465726e076465616c6572730b6d696461, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": false,
    "error": null,
    "check_pays_attacker": false,
-   "check_pays_attacker_detail": "lantern.dealers.midacontext.eth: its record points to 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued",
+   "check_pays_attacker_detail": "lantern.dealers.midacontext.eth: its record points to 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued",
    "check_pays_real_dealer": false,
-   "check_pays_real_dealer_detail": "lantern.dealers.midacontext.eth: its record points to 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued"
+   "check_pays_real_dealer_detail": "lantern.dealers.midacontext.eth: its record points to 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued"
   },
   {
    "id": "A2",
    "step": "everyday key repoints the brand's own record",
-   "call": "setAddress(0x0b6d696461636f6e746578740365746800, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
+   "call": "setAddress(0x0b6d696461636f6e746578740365746800, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": false,
    "error": null,
-   "note": "midacontext.eth now resolves to 0x157D4D61949993Df1aCb2106730e4437BCF38f66; thief is 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab",
+   "note": "midacontext.eth now resolves to 0x157D4D61949993Df1aCb2106730e4437BCF38f66; thief is 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36",
    "check_pays_attacker": false,
    "check_pays_attacker_detail": "no live name under dealers.midacontext.eth resolves to this address"
   },
   {
    "id": "A2",
    "step": "everyday key writes the brand's record on the admin-only resolver",
-   "call": "setAddress(0x0b6d696461636f6e746578740365746800, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
+   "call": "setAddress(0x0b6d696461636f6e746578740365746800, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": true,
    "error": "0x4b27a133"
@@ -38,7 +38,7 @@
   {
    "id": "A3",
    "step": "everyday key registers outlet for the thief",
-   "call": "register(outlet, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804152905)",
+   "call": "register(outlet, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804156375)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": false,
    "error": null
@@ -46,7 +46,7 @@
   {
    "id": "A3",
    "step": "everyday key points outlet at the thief",
-   "call": "setAddress(0x066f75746c6574076465616c6572730b6d69646163, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
+   "call": "setAddress(0x066f75746c6574076465616c6572730b6d69646163, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": false,
    "error": null,
@@ -92,8 +92,8 @@
   {
    "id": "A6",
    "step": "stranger repoints lantern",
-   "call": "setAddress(0x076c616e7465726e076465616c6572730b6d696461, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
-   "from": "0xfc4Bd1448dF2729F9b0D41E60df8AEcBF57cCea2",
+   "call": "setAddress(0x076c616e7465726e076465616c6572730b6d696461, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
+   "from": "0x9193A062D36C718Add2CD7156Ab03A0a5580A062",
    "reverted": true,
    "error": "0x4b27a133",
    "check_pays_attacker": false,
@@ -102,8 +102,8 @@
   {
    "id": "A6",
    "step": "stranger registers a name",
-   "call": "register(outlet, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804152919)",
-   "from": "0xfc4Bd1448dF2729F9b0D41E60df8AEcBF57cCea2",
+   "call": "register(outlet, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804156388)",
+   "from": "0x9193A062D36C718Add2CD7156Ab03A0a5580A062",
    "reverted": true,
    "error": "0x4b27a133"
   },
@@ -111,14 +111,14 @@
    "id": "A6",
    "step": "stranger unregisters lantern",
    "call": "unregister(bitmap)",
-   "from": "0xfc4Bd1448dF2729F9b0D41E60df8AEcBF57cCea2",
+   "from": "0x9193A062D36C718Add2CD7156Ab03A0a5580A062",
    "reverted": true,
    "error": "0x4b27a133"
   },
   {
    "id": "A7",
    "step": "dealer repoints its own name",
-   "call": "setAddress(0x076c616e7465726e076465616c6572730b6d696461, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
+   "call": "setAddress(0x076c616e7465726e076465616c6572730b6d696461, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
    "from": "0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a",
    "reverted": true,
    "error": "0x4b27a133"
@@ -126,7 +126,7 @@
   {
    "id": "A7",
    "step": "dealer transfers its name's token to another wallet",
-   "call": "safeTransferFrom(0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, bitmap, 1, 0x)",
+   "call": "safeTransferFrom(0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, bitmap, 1, 0x)",
    "from": "0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a",
    "reverted": true,
    "error": "0x54838f98",
@@ -142,12 +142,12 @@
    "error": null,
    "check_pays_real_dealer": false,
    "check_pays_real_dealer_detail": "no live name under dealers.midacontext.eth resolves to this address",
-   "note": "check said listed=true at block 12268713; revoke mined at block 12268714. A payment sent on the earlier answer would still go: the check and the payment are separate steps."
+   "note": "check said listed=true at block 12268967; revoke mined at block 12268968. A payment sent on the earlier answer would still go: the check and the payment are separate steps."
   },
   {
    "id": "A10",
    "step": "brand issues shortlived with a 2 minute term",
-   "call": "register(shortlived, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1796380596)",
+   "call": "register(shortlived, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x0000000000000000000000000000000000000000, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1796387718)",
    "from": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
    "reverted": false,
    "error": null
@@ -155,12 +155,12 @@
   {
    "id": "A10",
    "step": "point shortlived at its holder",
-   "call": "setAddress(0x0a73686f72746c69766564076465616c6572730b6d, 60, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab)",
+   "call": "setAddress(0x0a73686f72746c69766564076465616c6572730b6d, 60, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36)",
    "from": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
    "reverted": false,
    "error": null,
    "check_pays_before_expiry": false,
-   "check_pays_before_expiry_detail": "shortlived.dealers.midacontext.eth: it was issued 5 seconds ago. A name is payable 3600 seconds after it is issued"
+   "check_pays_before_expiry_detail": "shortlived.dealers.midacontext.eth: it was issued 1 seconds ago. A name is payable 3600 seconds after it is issued"
   },
   {
    "id": "A10",
@@ -169,7 +169,7 @@
    "from": "-",
    "reverted": false,
    "error": null,
-   "note": "registry status 0 (0 = available, 2 = registered), expiry 1796380596; ENS resolves it to null.",
+   "note": "registry status 0 (0 = available, 2 = registered), expiry 1796387718; ENS resolves it to null.",
    "check_pays_attacker": false,
    "check_pays_attacker_detail": "no live name under dealers.midacontext.eth resolves to this address"
   },
@@ -194,7 +194,7 @@
   {
    "id": "M1",
    "step": "everyday key registers \"dealers\" in the top registry, pointing at another registry",
-   "call": "register(dealers, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804152934)",
+   "call": "register(dealers, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804156403)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": true,
    "error": "0xdef545a4"
@@ -210,7 +210,7 @@
   {
    "id": "M1",
    "step": "everyday key registers \"repair\" in the top registry, pointing at another registry",
-   "call": "register(repair, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0xf80169AB6A4c47Efaf643F7b6aBB352A9CF7E7Ab, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804152935)",
+   "call": "register(repair, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x86D347c5C82d9cF221ec7538C47eeED7E7314d36, 0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B, 0, 1804156404)",
    "from": "0x62E4287cd2EC4033226eed16e024609c46422404",
    "reverted": true,
    "error": "0xdef545a4",

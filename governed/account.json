@@ -1,0 +1,14 @@
+{
+  "network": "sepolia",
+  "account": "0x22c20D948912b9b64573994D46FE2b0cE4FdC741",
+  "factory": "0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8",
+  "implementation": "0xcD82b509a099B69e612eBC8c20bBe9f900b17402",
+  "owner": "0x0D6c5e627E4C78dFBEcaCC1636939251A86AF473",
+  "broadcaster": "0x62E4287cd2EC4033226eed16e024609c46422404",
+  "recovery": "0x157D4D61949993Df1aCb2106730e4437BCF38f66",
+  "timeLockPeriodSec": 86400,
+  "mintTx": "0x64ebe1900c69aaf74dec4d2e1bece193b5ff875661edcccd94c0fadea99a6c6b",
+  "mintGasUsed": 76738279,
+  "mintBlock": 12268876,
+  "fork": false
+}

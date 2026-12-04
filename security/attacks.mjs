@@ -68,6 +68,13 @@ const far = () => BigInt(Math.floor(Date.now() / 1000)) + 90n * 86400n
 async function main() {
   await rpc('anvil_setBalance', [admin.address, '0x56BC75E2D63100000'])
   await rpc('anvil_setBalance', [ops.address, '0x56BC75E2D63100000'])
+  // These tests cover the layout from before the governed issuer: one everyday key that can issue on its own.
+  // On live Sepolia that key's rights now belong to a two-actor account (governed/), so on the fork the admin
+  // first gives the old key its rights back. Fork only: this script refuses any non-local endpoint.
+  for (const [address, bits] of [[REG, 4097n], [b.resolver, 1n]]) {
+    const h = await createWalletClient({ account: admin, chain: NET.chain, transport: http(RPC) }).writeContract({ address, abi: regAbi, functionName: 'grantRootRoles', args: [bits, ops.address], gas: 400000n })
+    await pub.waitForTransactionReceipt({ hash: h })
+  }
   await rpc('evm_increaseTime', [Number(b.minAgeSeconds ?? 3600) + 60]); await rpc('evm_mine')   // every existing name is past the waiting period
   const base = await pub.getBlock()
   const before = await check(LANTERN)

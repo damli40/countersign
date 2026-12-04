@@ -33,7 +33,7 @@ Full numbers, ranges and limits: [evidence/2026-12-03-results-240.md](evidence/2
 4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the list's registry, reads every name issued there (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if all of these hold: the list is one the buyer has pinned, at the registry it pinned; a live name resolves to the exact pay-to address; the registry issued that name to that same address; the name carries no roles; and the name is at least an hour old. Every read in one check is taken at the same block. Any error means no payment.
 
 5. **Any claim, same check.** A list is an ENS name with its own registry. `dealers.midacontext.eth` holds dealers; `repair.midacontext.eth` holds repair partners. `node ens/check.mjs <address> repair.midacontext.eth` asks the same question of a different list. This covers claims of the form "X is on the issuer's list", not ratings or other judgements.
-6. **Two keys.** An everyday key can issue and revoke names inside a list, and nothing else: it holds no role on the top registry, so it cannot halt, restore or swap a list (it tried on chain and was rejected). The admin key keeps everything else and can be a multisig (not deployed here: the admin is one test key). Details: [evidence/2026-12-04-lists-and-roles.md](evidence/2026-12-04-lists-and-roles.md), [evidence/2026-12-04-hardening.md](evidence/2026-12-04-hardening.md).
+6. **No single key can add a dealer.** The right to issue and revoke dealer names belongs to a governed account built with [Bloxchain Protocol](https://github.com/PracticalParticle/Bloxchain-Protocol): an issuer key signs each request, the everyday agent key submits it, and the account will only call `register` and `unregister` on the dealers registry and `setAddress` on the dealer resolver. Live on Sepolia, two issues went through and eight attempts around the rules were rejected on chain: [evidence/2026-12-04-governed.md](evidence/2026-12-04-governed.md). The brand admin keeps everything else, including the stop switch, and is one test key here, not a multisig.
 
 7. **Attacked before it was extended.** A table of attacks was committed first, then run on a fork of Sepolia. Two got through: a leaked everyday key could redirect a real dealer's payments, and could issue a fake dealer that passed at once. The first is closed, the second now meets a waiting period, and the brand has a stop switch that halts a whole list. Then two independent reviewers were told to break the result, one after the other. The first found that a sub-list could be swapped to a thief's registry and that the brand's own name was weeks from expiring. The second found three ways to silence the sentinel. Both reports are published unedited, with what was fixed and what is still open: [THREAT-MODEL.md](THREAT-MODEL.md), [the attacks](evidence/2026-12-04-attacks.md), [first review](evidence/2026-12-04-review.md) and [response](evidence/2026-12-04-review-response.md), [second review](evidence/2026-12-04-review-2.md) and [response](evidence/2026-12-04-review-2-response.md).
 8. **A sentinel watches every new name.** A new name is refused for an hour. [security/sentinel.mjs](security/sentinel.mjs) uses that hour: every 10 minutes it reads each list from ENS and compares it with the names the brand approved in [ens/expected-names.json](ens/expected-names.json). Anything else opens a GitHub issue with the command to revoke it. It holds no key. Approving a name is a commit, which the everyday key cannot make.
@@ -55,6 +55,7 @@ No dealer is hard-coded in the check. `ens/brand.json` (written by the setup scr
 | Create `dealers.midacontext.eth` | [tx](https://sepolia.etherscan.io/tx/0x4cfa40dd517f5903969b271cbb54f21683a93cc353fd652297bb4d3c5044d20c) |
 | Issue `lantern.dealers.midacontext.eth` (live dealer, signed by the everyday key) | [tx](https://sepolia.etherscan.io/tx/0x7416bcf22d780556c9f818afcf22e96105bd3dc286ae6a8385cabd38b90a9f11) |
 | Issue, then revoke `oldmill.dealers.midacontext.eth` | [issue](https://sepolia.etherscan.io/tx/0x9dbcfa6cfe65b1990b3f5ae745996b98d2f20a2d7215016ebb838108e584ac61), [revoke](https://sepolia.etherscan.io/tx/0xbe87a8624f711d78a854ee1f8bbc1f0e32b9648b44eb2609887c0e3697243667) |
+| Governed issuer account (Bloxchain) | [`0x22c20D948912b9b64573994D46FE2b0cE4FdC741`](https://sepolia.etherscan.io/address/0x22c20D948912b9b64573994D46FE2b0cE4FdC741) |
 | Remove the everyday key's rights on the top registry | [tx](https://sepolia.etherscan.io/tx/0x342ba588ca7fb112c03d6be31eac302e227a244ed912f154f83677fe9df7cbf5) |
 
 Until 4 December the dealers were names directly under `midacontext.eth` (`lantern.midacontext.eth`). The 240 test runs used that layout. They moved into their own list so the everyday key could be taken off the top registry.
@@ -85,6 +86,7 @@ node ens/setup.mjs default dealers.yourbrand.eth
 node ens/setup.mjs grant-ops                   # give OPS_ADDRESS in .env issue + revoke rights inside that list only
 node ens/setup.mjs issue dealer1 0xDealerAddress --as ops
 node ens/setup.mjs revoke dealer1 --as ops
+node governed/setup.mjs mint && node governed/setup.mjs configure && node governed/setup.mjs handover --drop-old-key   # then no single key can issue; add --live off a fork
 node ens/setup.mjs list repair                 # a second claim list: repair.yourbrand.eth
 node ens/setup.mjs harden                      # move the brand's own records to an admin-only resolver
 node ens/setup.mjs halt --list repair.yourbrand.eth      # stop switch; `resume` restores it
@@ -110,12 +112,12 @@ The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/ind
 - Payments in the tests are simulated. The ENS check in arm 3 ran live on Sepolia for every payment attempt.
 - The check stops the money. It does not stop the model being fooled: both models still chose the fake dealer every time.
 - After a refusal the agent sometimes gives up (3 of 40 for Sonnet, 9 of 40 for Muse). The refusal message does not yet point to the brand's listed dealers.
-- A fake dealer issued with a stolen everyday key becomes payable after the one-hour waiting period unless someone revokes it first. The sentinel raises the alert; a person still has to act on it. It runs on GitHub's schedule, which can start runs late, and it reads the same free endpoints as the check.
+- Issuing a dealer name now needs two keys (issuer and everyday key). If both are stolen, a fake dealer becomes payable after the one-hour waiting period unless someone revokes it first. The sentinel raises the alert; a person still has to act on it. It runs on GitHub's schedule, which can start runs late, and it reads the same free endpoints as the check.
 - The check and the payment are two steps, so a payment sent on an answer from one block earlier still goes.
 - Payouts are on-chain addresses only. Off-chain payouts are not built.
 - The check lists dealer names from event logs. An RPC endpoint that has dropped old logs makes the check refuse everyone, which fails safe but blocks real dealers. The default endpoint was found to drop logs after about 2.8 days; the check now reads from two free endpoints that keep them. They are still free public services.
 - The brand's own name expires (17 Jan 2027 on Sepolia). If it lapses, every check refuses everyone. Nothing renews it automatically.
-- The everyday key can block a real dealer by revoking its name or scrambling its record. That loses sales; it does not move money to a thief.
+- Two stolen keys together can block a real dealer by revoking its name or scrambling its record. That loses sales; it does not move money to a thief. One key alone can do neither.
 - Two independent reviews found and published more than this list: [first](evidence/2026-12-04-review.md) ([response](evidence/2026-12-04-review-response.md)), [second](evidence/2026-12-04-review-2.md) ([response](evidence/2026-12-04-review-2-response.md)). The second broke the sentinel three ways; those are fixed, and its fixes were re-run by me, not by a third reviewer.
 - Of the free endpoints, only one is expected to keep serving the full event history. Set `RPC_URL` to your own for anything real.
 - The brand must hold the roles that let it revoke names. That is the point of the design, and it means dealers trust the brand's admin key. Here that key is a single test key, not a multisig.
@@ -125,7 +127,7 @@ The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/ind
 - All code in this repository was written during the event, starting after 12:00 ET on 3 December 2026.
 - The question (does a false claim on a seller's page change what an AI agent buys?) comes from my earlier public study, [fake-listing-test](https://github.com/damli40/fake-listing-test). No code, pages, data or results from it are used here. The product, brand, sellers, runner and all 240 runs are new.
 - AI use: I built this with Claude Code. I chose the idea, the design and the test plan, and I signed the mainnet transactions. Claude wrote most of the code and ran the tests under my direction. I reviewed the results.
-- Third-party code: [viem](https://viem.sh) for the Node scripts. ENSv2 contracts are ENS's own deployments.
+- Third-party code: [viem](https://viem.sh) for the Node scripts, and [Bloxchain Protocol](https://github.com/PracticalParticle/Bloxchain-Protocol) (`@bloxchain/sdk`, `@bloxchain/contracts`) for the governed issuer account. Feedback for Bloxchain: [FEEDBACK.md](FEEDBACK.md). ENSv2 contracts are ENS's own deployments.
 
 ## License
 

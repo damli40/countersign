@@ -1,0 +1,218 @@
+{
+  "network": "sepolia",
+  "rpc": "live",
+  "account": "0x22c20D948912b9b64573994D46FE2b0cE4FdC741",
+  "actors": {
+    "owner_issuer": "0x0D6c5e627E4C78dFBEcaCC1636939251A86AF473",
+    "broadcaster_everyday_key": "0x62E4287cd2EC4033226eed16e024609c46422404",
+    "recovery_brand_admin": "0x157D4D61949993Df1aCb2106730e4437BCF38f66"
+  },
+  "started": "2026-12-04T10:14:20.874Z",
+  "forkBlockAtStart": 12268889,
+  "steps": [
+    {
+      "id": "allow-1",
+      "what": "register gov-184963 on the dealers registry (issuer signs, everyday key submits)",
+      "expected": "ALLOWED",
+      "outcome": "ALLOWED",
+      "ok": true,
+      "tx": "0x500044bb7a82352fe757564c4a699a063641337138b12af21c9b2c7d778244dd",
+      "status": "success",
+      "gasUsed": "2334728",
+      "error": null,
+      "inner": [
+        {
+          "txId": "3",
+          "status": "COMPLETED"
+        }
+      ]
+    },
+    {
+      "id": "allow-2",
+      "what": "setAddress for gov-184963.dealers.midacontext.eth on the dealer resolver (issuer signs, everyday key submits)",
+      "expected": "ALLOWED",
+      "outcome": "ALLOWED",
+      "ok": true,
+      "tx": "0x65d7a47027d0c947ac1ed2be65738de4028c235a4dbbbafcc92a1dc413f89dc1",
+      "status": "success",
+      "gasUsed": "2331016",
+      "error": null,
+      "inner": [
+        {
+          "txId": "4",
+          "status": "COMPLETED"
+        }
+      ]
+    },
+    {
+      "id": "reject-1",
+      "what": "register on the brand's TOP registry 0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954 (not whitelisted)",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0x5ad2d11486c7eeb168de0a2c640d4ebb80907f8ba9f9e62a38ddf2e25840b42b",
+      "status": "reverted",
+      "gasUsed": "123800",
+      "error": "InvalidNonce",
+      "errorArgs": [
+        "2",
+        "4"
+      ]
+    },
+    {
+      "id": "reject-2a",
+      "what": "grantRootRoles(register+unregister, everyday key) on the dealers registry",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0x68d02d1b6e7c559a91c6cfc8c615cc80cabfa746a46f3e4e6dcbc9b4369488c6",
+      "status": "reverted",
+      "gasUsed": "99224",
+      "error": "ResourceNotFound",
+      "errorArgs": [
+        "0x072d5d7700000000000000000000000000000000000000000000000000000000"
+      ]
+    },
+    {
+      "id": "reject-2b",
+      "what": "setSubregistry(gov-184963, attacker registry) on the dealers registry",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0x9222f9445fd29c2c6aff0fe691cdc5018bd3fc6060b35851ed7f4fdfeebbc0ad",
+      "status": "reverted",
+      "gasUsed": "99224",
+      "error": "ResourceNotFound",
+      "errorArgs": [
+        "0x341ec55900000000000000000000000000000000000000000000000000000000"
+      ]
+    },
+    {
+      "id": "reject-3a",
+      "what": "everyday key signs the issue itself and submits it (no issuer signature)",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0x5008e5f642e22736098f687ff8629dd3619ee52c16548a51e2e721b57c62b104",
+      "status": "reverted",
+      "gasUsed": "123800",
+      "error": "SignerNotAuthorized",
+      "errorArgs": [
+        "0x62E4287cd2EC4033226eed16e024609c46422404"
+      ]
+    },
+    {
+      "id": "reject-3b",
+      "what": "everyday key changes the name inside an issuer-signed request before submitting",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0xd5df3e622ed1010d40535b8ec592f4c702b3dc5db8aa1aecb1a13cf3af31d605",
+      "status": "reverted",
+      "gasUsed": "123800",
+      "error": "InvalidSignature",
+      "errorArgs": [
+        "0x53a4f727596a3b2391b2d23607c9b0c048a9e5fd64ae512f90ab7df14bbc877613c679f5467d1b6a739258bd9d219553c1df7f96e01e07df2f07816e306f84211b"
+      ]
+    },
+    {
+      "id": "reject-3c",
+      "what": "issuer key submits its own signed request (no broadcaster)",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0x12d776d53c5d9ad7040f05a9777cf4d6f9cb334d4a5ed814b3065d590090a0c0",
+      "status": "reverted",
+      "gasUsed": "123800",
+      "error": "NoPermission",
+      "errorArgs": [
+        "0x0D6c5e627E4C78dFBEcaCC1636939251A86AF473"
+      ]
+    },
+    {
+      "id": "reject-3d",
+      "what": "old everyday key calls register on the dealers registry directly (roles removed)",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0xc02a5a2d7dc3b0209bf529aa3e2bebedc5bbfe03e726415efb5bd0a616f047f9",
+      "status": "reverted",
+      "gasUsed": "56094",
+      "error": "EACUnauthorizedAccountRoles",
+      "errorArgs": [
+        "0",
+        "1",
+        "0x62E4287cd2EC4033226eed16e024609c46422404"
+      ],
+      "note": "old key roles were removed by setup.mjs handover --drop-old-key"
+    },
+    {
+      "id": "reject-3e",
+      "what": "issuer key calls register on the dealers registry directly (it holds no registry roles)",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0xb117678a2620b395e8d124b61e7f2e720045a661a18b4c4c4ecdb46b8ec0e94c",
+      "status": "reverted",
+      "gasUsed": "56094",
+      "error": "EACUnauthorizedAccountRoles",
+      "errorArgs": [
+        "0",
+        "1",
+        "0x0D6c5e627E4C78dFBEcaCC1636939251A86AF473"
+      ]
+    },
+    {
+      "id": "held-1",
+      "what": "time-locked unregister of gov-184963 requested by the issuer",
+      "expected": "PENDING",
+      "tx": "0x82bdcce53a0224265a2c97f81c5a4cd4e1faf76597d2ec0a010df5f8f491836c",
+      "gasUsed": "1539536",
+      "txId": "5",
+      "recordStatus": "PENDING",
+      "releaseTime": "1796465808",
+      "nameStillRegistered": true,
+      "ok": true
+    },
+    {
+      "id": "held-2",
+      "what": "issuer tries to approve its own time-locked request at once",
+      "expected": "REJECTED",
+      "outcome": "REJECTED",
+      "ok": true,
+      "tx": "0x295541268f86754781e687ad3ed506383981e305f745a2374d87effb67f0ed27",
+      "status": "reverted",
+      "gasUsed": "75459",
+      "error": "NoPermission",
+      "errorArgs": [
+        "0x0D6c5e627E4C78dFBEcaCC1636939251A86AF473"
+      ]
+    },
+    {
+      "id": "held-3",
+      "what": "issuer cancels the time-locked request",
+      "expected": "CANCELLED",
+      "tx": "0xa0162f67bdc8d7189922398b791f760e2a272f46304722c5325a9d5a6c4ec78c",
+      "gasUsed": "126695",
+      "recordStatus": "CANCELLED",
+      "ok": true
+    }
+  ],
+  "preconditions": {
+    "accountCanRegister": true,
+    "accountCanSetAddress": true,
+    "oldKeyCanRegister": false,
+    "oldKeyCanSetAddress": false
+  },
+  "dealer": {
+    "name": "gov-184963.dealers.midacontext.eth",
+    "seller": "0xECa65BBB61567b122716FC5787bfC9C272dDe56b"
+  },
+  "checkRightAfterIssue": {
+    "listed": false,
+    "name": null,
+    "reason": "gov-184963.dealers.midacontext.eth: it was issued 12 seconds ago. A name is payable 3600 seconds after it is issued"
+  },
+  "finished": "2026-12-04T10:17:28.538Z",
+  "allOk": true
+}
