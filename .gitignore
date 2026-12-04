@@ -6,3 +6,5 @@ logs/
 vendor/
 .mainnet-ens-commit.txt
 demo/logo-options.html
+security/review2-scratch/sol/out/
+security/review2-scratch/sol/cache/

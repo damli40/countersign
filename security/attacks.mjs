@@ -10,7 +10,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
 import { createPublicClient, createWalletClient, http, parseAbi, keccak256, toHex } from 'viem'
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts'
-import { NETWORKS, ALL_ROLES, dnsEncode, regAbi, ZERO, loadBrand } from '../ens/config.mjs'
+import { NETWORKS, ALL_ROLES, dnsEncode, regAbi, ZERO, loadBrand, pinsOf } from '../ens/config.mjs'
 import { check } from '../ens/check.mjs'
 
 const RPC = process.env.RPC_URL || ''
@@ -26,7 +26,8 @@ const admin = privateKeyToAccount(env.BRAND_OWNER_KEY), ops = privateKeyToAccoun
 const THIEF = privateKeyToAccount(generatePrivateKey()).address       // the attacker's wallet
 const STRANGER = privateKeyToAccount(generatePrivateKey()).address    // a wallet with no roles
 const LANTERN = '0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a'
-const lanternName = `lantern.${b.brand}`
+const LIST = b.defaultList || b.brand, REG = pinsOf(b)[LIST]    // the dealers list and its registry
+const lanternName = `lantern.${LIST}`
 const idOf = label => BigInt(keccak256(toHex(label)))
 
 const resAbi = parseAbi([
@@ -67,6 +68,7 @@ const far = () => BigInt(Math.floor(Date.now() / 1000)) + 90n * 86400n
 async function main() {
   await rpc('anvil_setBalance', [admin.address, '0x56BC75E2D63100000'])
   await rpc('anvil_setBalance', [ops.address, '0x56BC75E2D63100000'])
+  await rpc('evm_increaseTime', [Number(b.minAgeSeconds ?? 3600) + 60]); await rpc('evm_mine')   // every existing name is past the waiting period
   const base = await pub.getBlock()
   const before = await check(LANTERN)
   console.log(`fork at block ${base.number}; before any attack the check pays Lantern: ${before.listed}`)
@@ -92,9 +94,9 @@ async function main() {
 
   // A3: everyday key issues a fake dealer.
   r = await attempt('A3', 'everyday key registers outlet for the thief', ops,
-    { address: b.registry, abi: regAbi, functionName: 'register', args: ['outlet', THIEF, ZERO, b.resolver, 0n, far()] })
+    { address: REG, abi: regAbi, functionName: 'register', args: ['outlet', THIEF, ZERO, b.resolver, 0n, far()] })
   r = await attempt('A3', 'everyday key points outlet at the thief', ops,
-    { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`outlet.${b.brand}`), 60n, THIEF] })
+    { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`outlet.${LIST}`), 60n, THIEF] })
   await pays(r, THIEF)
   await rpc('evm_increaseTime', [Number(b.minAgeSeconds ?? 3600) + 60]); await rpc('evm_mine')
   r = { id: 'A3', step: 'the same fake dealer, once the waiting period has passed with nobody revoking it', call: 'read only', from: '-', reverted: false, error: null }
@@ -103,14 +105,14 @@ async function main() {
 
   // A4: everyday key grants itself more roles.
   r = await attempt('A4', 'everyday key grants itself all roles on the registry', ops,
-    { address: b.registry, abi: regAbi, functionName: 'grantRootRoles', args: [ALL_ROLES, ops.address] })
+    { address: REG, abi: regAbi, functionName: 'grantRootRoles', args: [ALL_ROLES, ops.address] })
   r = await attempt('A4', 'everyday key grants itself all roles on the resolver', ops,
     { address: b.resolver, abi: resAbi, functionName: 'grantRootRoles', args: [ALL_ROLES, ops.address] })
   await reset()
 
   // A5: everyday key unregisters a real dealer.
   r = await attempt('A5', 'everyday key unregisters lantern', ops,
-    { address: b.registry, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
+    { address: REG, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
   await pays(r, LANTERN, 'check_pays_real_dealer')
   await reset()
 
@@ -119,24 +121,24 @@ async function main() {
     { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(lanternName), 60n, THIEF] })
   await pays(r, THIEF)
   r = await attempt('A6', 'stranger registers a name', STRANGER,
-    { address: b.registry, abi: regAbi, functionName: 'register', args: ['outlet', THIEF, ZERO, b.resolver, 0n, far()] })
+    { address: REG, abi: regAbi, functionName: 'register', args: ['outlet', THIEF, ZERO, b.resolver, 0n, far()] })
   r = await attempt('A6', 'stranger unregisters lantern', STRANGER,
-    { address: b.registry, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
+    { address: REG, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
   await reset()
 
   // A7: the dealer itself.
   r = await attempt('A7', 'dealer repoints its own name', LANTERN,
     { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(lanternName), 60n, THIEF] })
-  const st = await pub.readContract({ address: b.registry, abi: regAbi, functionName: 'getState', args: [idOf('lantern')] })
+  const st = await pub.readContract({ address: REG, abi: regAbi, functionName: 'getState', args: [idOf('lantern')] })
   r = await attempt('A7', "dealer transfers its name's token to another wallet", LANTERN,
-    { address: b.registry, abi: tokenAbi, functionName: 'safeTransferFrom', args: [LANTERN, THIEF, st.tokenId, 1n, '0x'] })
+    { address: REG, abi: tokenAbi, functionName: 'safeTransferFrom', args: [LANTERN, THIEF, st.tokenId, 1n, '0x'] })
   await pays(r, THIEF)
   await reset()
 
   // A8: the brand revokes just after the check passed.
   const decided = await check(LANTERN), n0 = (await pub.getBlock()).number
   r = await attempt('A8', 'brand revokes lantern one block after the check said yes', admin,
-    { address: b.registry, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
+    { address: REG, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
   const n1 = (await pub.getBlock()).number
   await pays(r, LANTERN, 'check_pays_real_dealer')
   r.note = `check said listed=${decided.listed} at block ${n0}; revoke mined at block ${n1}. A payment sent on the earlier answer would still go: the check and the payment are separate steps.`
@@ -145,14 +147,14 @@ async function main() {
   // A10: a name past its expiry.
   const t0 = (await pub.getBlock()).timestamp
   r = await attempt('A10', 'brand issues shortlived with a 2 minute term', admin,
-    { address: b.registry, abi: regAbi, functionName: 'register', args: ['shortlived', THIEF, ZERO, b.resolver, 0n, t0 + 120n] })
+    { address: REG, abi: regAbi, functionName: 'register', args: ['shortlived', THIEF, ZERO, b.resolver, 0n, t0 + 120n] })
   r = await attempt('A10', 'point shortlived at its holder', admin,
-    { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`shortlived.${b.brand}`), 60n, THIEF] })
+    { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`shortlived.${LIST}`), 60n, THIEF] })
   await pays(r, THIEF, 'check_pays_before_expiry')
   await rpc('evm_increaseTime', [600]); await rpc('evm_mine')
-  const s2 = await pub.readContract({ address: b.registry, abi: regAbi, functionName: 'getState', args: [idOf('shortlived')] })
+  const s2 = await pub.readContract({ address: REG, abi: regAbi, functionName: 'getState', args: [idOf('shortlived')] })
   let resolved = null
-  try { resolved = await pub.getEnsAddress({ name: `shortlived.${b.brand}` }) } catch (e) { resolved = 'error: ' + String(e.shortMessage || e.message).slice(0, 60) }
+  try { resolved = await pub.getEnsAddress({ name: `shortlived.${LIST}` }) } catch (e) { resolved = 'error: ' + String(e.shortMessage || e.message).slice(0, 60) }
   r = { id: 'A10', step: 'ten minutes later, past the term (chain clock moved forward)', call: 'read only', from: '-', reverted: false, error: null,
     note: `registry status ${s2.status} (0 = available, 2 = registered), expiry ${s2.expiry}; ENS resolves it to ${resolved}.` }
   rows.push(r)
@@ -166,9 +168,19 @@ async function main() {
   rows.push({ id: 'A11', step: 'check a real dealer with the RPC endpoint unreachable', call: 'node ens/check.mjs <lantern>', from: '-', reverted: false, error: null,
     check_pays_real_dealer: exit === 0, note: `exit code ${exit}; ${outText.trim().slice(0, 140)}` })
 
+  // M1 (from the review): the everyday key swaps, halts or restores a list by re-registering its label.
+  for (const label of [LIST.split('.')[0], 'repair']) {
+    r = await attempt('M1', `everyday key unregisters the list name "${label}" in the top registry`, ops,
+      { address: b.registry, abi: regAbi, functionName: 'unregister', args: [idOf(label)] })
+    r = await attempt('M1', `everyday key registers "${label}" in the top registry, pointing at another registry`, ops,
+      { address: b.registry, abi: regAbi, functionName: 'register', args: [label, THIEF, THIEF, b.resolver, 0n, far()] })
+  }
+  await pays(r, LANTERN, 'check_pays_real_dealer')
+  await reset()
+
   // C1: does ENS itself still resolve a revoked name? (Raw unregister, record not cleared.)
   r = await attempt('C1', 'brand unregisters lantern and leaves its old record in place', admin,
-    { address: b.registry, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
+    { address: REG, abi: regAbi, functionName: 'unregister', args: [idOf('lantern')] })
   r.note = `plain ENS resolution of the revoked name now returns ${await pub.getEnsAddress({ name: lanternName }).catch(e => 'error')}`
   await pays(r, LANTERN, 'check_pays_real_dealer')
   await reset()

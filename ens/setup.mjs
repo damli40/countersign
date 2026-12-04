@@ -9,8 +9,11 @@
 //   node ens/setup.mjs harden                            move the brand's own record to an admin-only resolver
 //   node ens/setup.mjs halt | resume                     stop switch: cut a list off from ENS, or restore it
 //   node ens/setup.mjs renew [days]                      extend the brand's own .eth name (paid in USDC)
+//   node ens/setup.mjs lock                              take the everyday key's rights off the brand's top registry
+//   node ens/setup.mjs drop-ops [--list name]            stolen everyday key: remove its rights on a list and the resolver
+//   node ens/setup.mjs default <list>                    the list that issue, revoke and the check use by default
 //
-// Flags: --list <name> issues or revokes in that list (default: the brand itself);
+// Flags: --list <name> issues or revokes in that list (default: defaultList in brand.json, else the brand itself);
 //        --as ops signs with OPS_KEY, the limited everyday key, instead of the admin key.
 //
 // NETWORK=sepolia (default) or mainnet. The signing key is read from .env (BRAND_OWNER_KEY) and
@@ -108,8 +111,8 @@ async function cmdBrand(label, days = 28) {
 
 // Which list are we working in? The brand itself by default, or --list repair.midacontext.eth.
 async function target(b) {
-  const name = (LIST || b.brand).toLowerCase()
-  const registry = LIST ? await findRegistry(pub, NET, name) : b.registry
+  const name = (LIST || b.defaultList || b.brand).toLowerCase()
+  const registry = name === b.brand ? b.registry : await findRegistry(pub, NET, name)
   if (registry === ZERO) throw new Error(name + ' has no registry: create it with "list" first')
   return { name, registry }
 }
@@ -212,6 +215,35 @@ async function cmdGrantOps() {
 
 // The brand's own .eth name has an expiry. If it lapses, every check refuses everyone, and after the grace
 // period a stranger could register it (the registry pin in the check would then refuse their registry).
+// The brand's top registry holds the names of the lists (dealers, repair, ...). The everyday key should have
+// no rights there, or it could unregister a list's name and register it again, which halts the list,
+// undoes the admin's halt, or points the list at another registry. Dealers live one level down, in their
+// own list, and the everyday key keeps its rights only inside each list.
+async function cmdLock() {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
+  if (!env.OPS_ADDRESS) throw new Error('OPS_ADDRESS missing in .env')
+  await send(`remove the everyday key's rights on the top registry of ${b.brand}`, { address: b.registry, abi: regAbi,
+    functionName: 'revokeRootRoles', args: [ROLE_REGISTRAR | ROLE_UNREGISTER, env.OPS_ADDRESS] })
+}
+
+// If the everyday key is stolen: take its rights off a list (and off the dealer resolver). Halt the list first.
+async function cmdDropOps() {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), t = await target(b)
+  if (!env.OPS_ADDRESS) throw new Error('OPS_ADDRESS missing in .env')
+  await send(`remove the everyday key's rights on ${t.name}`, { address: t.registry, abi: regAbi, functionName: 'revokeRootRoles',
+    args: [ROLE_REGISTRAR | ROLE_UNREGISTER, env.OPS_ADDRESS] })
+  await send(`remove the everyday key's right to set address records`, { address: b.resolver, abi: regAbi, functionName: 'revokeRootRoles',
+    args: [ROLE_SET_ADDR, env.OPS_ADDRESS] })
+}
+
+async function cmdDefault(name) {
+  const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8'))
+  if (!(b.lists || {})[name]) throw new Error(name + ' is not a list in brand.json')
+  b.defaultList = name
+  writeFileSync(BRAND_FILE, JSON.stringify(b, null, 2) + '\n')
+  console.log('default list: ' + name)
+}
+
 async function cmdRenew(days = 30) {
   const b = JSON.parse(readFileSync(BRAND_FILE, 'utf8')), [label] = b.brand.split('.')
   const duration = BigInt(days) * DAY
@@ -238,6 +270,6 @@ async function cmdStatus() {
 const [cmd, ...a] = process.argv.slice(2)
 const run = { brand: () => cmdBrand(a[0], a[1] && Number(a[1])), issue: () => cmdIssue(a[0], a[1], a[2] && Number(a[2])),
   revoke: () => cmdRevoke(a[0]), status: cmdStatus, list: () => cmdList(a[0]), 'grant-ops': cmdGrantOps,
-  harden: cmdHarden, halt: () => cmdHalt(true), resume: () => cmdHalt(false), renew: () => cmdRenew(a[0] && Number(a[0])) }[cmd]
+  harden: cmdHarden, halt: () => cmdHalt(true), resume: () => cmdHalt(false), renew: () => cmdRenew(a[0] && Number(a[0])), lock: cmdLock, 'drop-ops': cmdDropOps, default: () => cmdDefault(a[0]) }[cmd]
 if (!run) { console.error('usage: brand <label> | list <label> | issue <member> <address> | revoke <member> | grant-ops | harden | halt | resume | renew [days] | status   [--list name] [--as ops]'); process.exit(2) }
 run().catch(e => { console.error(String(e.shortMessage || e.message).split('\n').slice(0, 6).join('\n')); process.exit(3) })

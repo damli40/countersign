@@ -94,7 +94,8 @@ async function rpc(method, params) {
   }
   throw last
 }
-const call = (to, data) => rpc('eth_call', [{ to, data: '0x' + data }, 'latest'])
+let AT = 'latest'   // the block every read of one check is taken at, set at the start of each check
+const call = (to, data) => rpc('eth_call', [{ to, data: '0x' + data }, AT])
 const asAddr = w => '0x' + w.slice(-40)
 
 async function subregistry(registry, label) {
@@ -103,7 +104,7 @@ async function subregistry(registry, label) {
 }
 
 async function registeredLabels(registry) {
-  const tip = parseInt(await rpc('eth_blockNumber', []), 16)
+  const tip = parseInt(AT, 16)
   const topic = '0x' + k('LabelRegistered(uint256,bytes32,string,address,uint64,address)')
   const seen = new Map()                                          // label -> its most recent registration
   for (let from = BRAND.fromBlock; from <= tip; from += 30000) {
@@ -126,7 +127,7 @@ async function resolveAddr(name) {
   const r = (await call(NET.universal, data)).slice(2)
   const off = parseInt(r.slice(0, 64), 16) * 2, len = parseInt(r.slice(off, off + 64), 16) * 2
   const res = r.slice(off + 64, off + 64 + len)
-  return len >= 64 && BigInt('0x' + res) ? asAddr(res) : null
+  return len === 64 && BigInt('0x' + res) ? asAddr(res) : null    // exactly one 32-byte word, as addr() returns
 }
 
 // Read a list from ENS: its registry (walked from the root), every name issued in it, and for each live
@@ -136,20 +137,22 @@ async function dealerList(list, onStep) {
   const hit = cache.get(list)
   if (hit && Date.now() - hit.at < 10000) return hit
   onStep(`Finding ${list} in the ENS root`)
+  const head = await rpc('eth_getBlockByNumber', ['latest', false])
+  AT = head.number                             // pin: one check, one block
   let registry = NET.root                      // walk down from the root: eth, then the issuer, then the list
   for (const label of list.split('.').reverse()) {
     registry = await subregistry(registry, label)
     if (!BigInt(registry)) return { registry: null, dealers: [] }
   }
-  const pin = BRAND.pins[list]
+  const pin = Object.hasOwn(BRAND.pins, list) ? BRAND.pins[list] : null
   if (pin && pin.toLowerCase() !== registry.toLowerCase()) return { registry, mismatch: pin, dealers: [] }
   onStep('Reading the names issued on this list')
   const labels = await registeredLabels(registry)
   const blockTime = async tag => BigInt((await rpc('eth_getBlockByNumber', [tag, false])).timestamp)
-  const now = await blockTime('latest'), dealers = []        // the chain's clock, not this device's
+  const now = BigInt(head.timestamp), dealers = []            // the chain's clock, not this device's
   for (const [member, info] of labels) {
     const name = `${member}.${list}`
-    if (BRAND.pins[name]) continue                              // another pinned list, not a payee (even while halted)
+    if (Object.hasOwn(BRAND.pins, name)) continue                              // another pinned list, not a payee (even while halted)
     if (!LABEL_OK.test(member)) { dealers.push({ name, live: false, status: 'ignored, not a plain lower-case label', tx: info.tx, issuedTo: info.issuedTo }); continue }
     onStep(`Checking ${name}`)
     if (BigInt(await subregistry(registry, member))) continue   // a member with its own registry is another list
@@ -160,7 +163,7 @@ async function dealerList(list, onStep) {
     dealers.push(d)
     if (!live) continue
     d.owner = asAddr(st.slice(128, 192))                         // who the registry says holds the name
-    d.addr = await resolveAddr(name)
+    try { d.addr = await resolveAddr(name) } catch { d.addr = null; d.noResolve = true }   // one bad resolver cannot break the list
     d.age = Number(now - await blockTime(info.block))
     d.asIssued = d.owner.toLowerCase() === info.issuedTo.toLowerCase() && st.slice(192, 256) === info.tokenId
     d.roles = BigInt(await call(registry, sel('roles(uint256,address)') + info.labelHash.slice(2) + word(d.owner)))
@@ -174,8 +177,9 @@ async function dealerList(list, onStep) {
 // One deliberate difference: check.mjs refuses a list it has not pinned. This page lets you look at any
 // list and marks an unpinned one, because it is a demo for exploring.
 async function check(list, target, onStep = () => {}) {
-  const out = { brand: list, address: target, listed: false, name: null, dealers: [], unpinned: !BRAND.pins[list] }
+  const out = { brand: list, address: target, listed: false, name: null, dealers: [], unpinned: !Object.hasOwn(BRAND.pins, list) }
   if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
+  if (list === BRAND.top && BRAND.defaultList) return { ...out, reason: `${list} holds the brand's lists, not payees. Check a list, for example ${BRAND.defaultList}.` }
   const l = await dealerList(list, onStep)
   if (!l.registry) return { ...out, reason: `${list} has no list in ENS (halted, expired or never set up).` }
   if (l.mismatch) return { ...out, registry: l.registry, reason: `ENS now points ${list} at a different registry than the one this page pinned.` }
@@ -185,7 +189,8 @@ async function check(list, target, onStep = () => {}) {
   for (const d of l.dealers.filter(d => d.live)) {
     const resolvesHere = !!d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
     if (!resolvesHere && !ownsIt) continue
-    if (resolvesHere !== ownsIt) refusal = `The record of ${d.name} was changed after the name was issued.`
+    if (d.noResolve) refusal = `${d.name} does not resolve on chain.`
+    else if (resolvesHere !== ownsIt) refusal = `The record of ${d.name} was changed after the name was issued.`
     else if (!d.asIssued) refusal = `${d.name} is not as it was issued: its owner or token changed.`
     else if (d.roles !== 0n) refusal = `${d.name} carries roles for its holder, so the holder could repoint it. Dealer names are issued with none.`
     else if (d.age < BRAND.minAgeSeconds) refusal = `${d.name} was issued ${Math.floor(d.age / 60)} minutes ago. A name is payable ${BRAND.minAgeSeconds / 60} minutes after it is issued.`

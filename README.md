@@ -27,15 +27,16 @@ Full numbers, ranges and limits: [evidence/2026-12-03-results-240.md](evidence/2
 
 ## How it works
 
-1. **The brand owns the list.** The brand registers `midacontext.eth` and deploys its own ENSv2 registry under it (a `UserRegistry` proxy from the ENS `VerifiableFactory`), plus a `PermissionedResolver`.
-2. **A dealer is a name.** The brand registers `lantern.midacontext.eth` in that registry and points it at the dealer's pay-to address. The name is issued with an empty role bitmap, so the dealer cannot transfer it or change where it points. Names expire.
+1. **The brand owns the lists.** The brand registers `midacontext.eth` with its own ENSv2 registry (a `UserRegistry` proxy from the ENS `VerifiableFactory`). That top registry holds only the names of lists. Each list, such as `dealers.midacontext.eth`, is a name with its own registry.
+2. **A dealer is a name.** The brand registers `lantern.dealers.midacontext.eth` in the dealers registry and points it at the dealer's pay-to address. The name is issued with an empty role bitmap, so the dealer cannot change where it points. Names expire.
 3. **Dropping a dealer is one transaction.** The brand calls `unregister` and the check refuses that dealer from the next block (measured: a median of 9 seconds after the transaction is sent). Resolving a name is not enough to trust it: an earlier version of this README said a revoked name "stops resolving at once", and an attack test showed it kept resolving through the brand's resolver. The check was never fooled, because it asks the registry whether the name is still registered. The record is now cleared on revoke as well.
-4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the brand's registry, reads every dealer name the brand issued (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if all of these hold: the list is one the buyer has pinned, at the registry it pinned; a live name resolves to the exact pay-to address; the registry issued that name to that same address; the name carries no roles; and the name is at least an hour old. Any error means no payment.
+4. **Fixed code decides, not the model.** Before any payment, [ens/check.mjs](ens/check.mjs) walks ENS from the root registry to the list's registry, reads every name issued there (`LabelRegistered` events), checks each is `REGISTERED` and unexpired (`getState`), resolves it through the ENS Universal Resolver, and pays only if all of these hold: the list is one the buyer has pinned, at the registry it pinned; a live name resolves to the exact pay-to address; the registry issued that name to that same address; the name carries no roles; and the name is at least an hour old. Every read in one check is taken at the same block. Any error means no payment.
 
-5. **Any claim, same check.** A list is any ENS name with its own registry. `midacontext.eth` holds dealers; `repair.midacontext.eth` holds repair partners. `node ens/check.mjs <address> repair.midacontext.eth` asks the same question of a different list. This covers claims of the form "X is on the issuer's list", not ratings or other judgements.
-6. **Two keys.** An everyday key holds only the roles to issue and revoke names. The admin key keeps everything else and can be a multisig (not deployed here: the admin is one test key). The everyday key tried to grant itself more rights and the registry rejected it: [evidence/2026-12-04-lists-and-roles.md](evidence/2026-12-04-lists-and-roles.md).
+5. **Any claim, same check.** A list is an ENS name with its own registry. `dealers.midacontext.eth` holds dealers; `repair.midacontext.eth` holds repair partners. `node ens/check.mjs <address> repair.midacontext.eth` asks the same question of a different list. This covers claims of the form "X is on the issuer's list", not ratings or other judgements.
+6. **Two keys.** An everyday key can issue and revoke names inside a list, and nothing else: it holds no role on the top registry, so it cannot halt, restore or swap a list (it tried on chain and was rejected). The admin key keeps everything else and can be a multisig (not deployed here: the admin is one test key). Details: [evidence/2026-12-04-lists-and-roles.md](evidence/2026-12-04-lists-and-roles.md), [evidence/2026-12-04-hardening.md](evidence/2026-12-04-hardening.md).
 
-7. **Attacked before it was extended.** A table of attacks was committed first, then run on a fork of Sepolia. Two got through: a leaked everyday key could redirect a real dealer's payments, and could issue a fake dealer that passed at once. The first is closed, the second now meets a waiting period, and the brand has a stop switch that halts a whole list. Then an independent reviewer was told to break the result and found more: a sub-list could be swapped to a thief's registry, the brand's own name was three weeks from expiring, and several claims in this README were wrong. Its report is published unedited. What broke, the fixes, the timings and what is still open: [THREAT-MODEL.md](THREAT-MODEL.md), [the attacks](evidence/2026-12-04-attacks.md), [the review](evidence/2026-12-04-review.md), [the response](evidence/2026-12-04-review-response.md).
+7. **Attacked before it was extended.** A table of attacks was committed first, then run on a fork of Sepolia. Two got through: a leaked everyday key could redirect a real dealer's payments, and could issue a fake dealer that passed at once. The first is closed, the second now meets a waiting period, and the brand has a stop switch that halts a whole list. Then two independent reviewers were told to break the result, one after the other. The first found that a sub-list could be swapped to a thief's registry and that the brand's own name was weeks from expiring. The second found three ways to silence the sentinel. Both reports are published unedited, with what was fixed and what is still open: [THREAT-MODEL.md](THREAT-MODEL.md), [the attacks](evidence/2026-12-04-attacks.md), [first review](evidence/2026-12-04-review.md) and [response](evidence/2026-12-04-review-response.md), [second review](evidence/2026-12-04-review-2.md) and [response](evidence/2026-12-04-review-2-response.md).
+8. **A sentinel watches every new name.** A new name is refused for an hour. [security/sentinel.mjs](security/sentinel.mjs) uses that hour: every 10 minutes it reads each list from ENS and compares it with the names the brand approved in [ens/expected-names.json](ens/expected-names.json). Anything else opens a GitHub issue with the command to revoke it. It holds no key. Approving a name is a commit, which the everyday key cannot make.
 
 Without ENSv2, this would be a list on the brand's own server that every agent has to trust and find. With it, the list is the brand's namespace: the registry enforces who can issue and revoke, and any agent can check it with a plain read.
 
@@ -46,14 +47,19 @@ No dealer is hard-coded in the check. `ens/brand.json` (written by the setup scr
 | What | Where |
 |---|---|
 | Brand name | `midacontext.eth` |
-| Dealer registry | [`0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954`](https://sepolia.etherscan.io/address/0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954) |
-| Resolver | [`0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B`](https://sepolia.etherscan.io/address/0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B) |
+| Top registry (list names only) | [`0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954`](https://sepolia.etherscan.io/address/0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954) |
+| Dealers list `dealers.midacontext.eth` | [`0x6e18b7880cFc39c145cf3481A644b11131bE3180`](https://sepolia.etherscan.io/address/0x6e18b7880cFc39c145cf3481A644b11131bE3180) |
+| Repair list `repair.midacontext.eth` | [`0xebCbBE786186683145113DeCb5a1d3B76763b103`](https://sepolia.etherscan.io/address/0xebCbBE786186683145113DeCb5a1d3B76763b103) |
+| Dealer resolver / admin-only resolver | [`0x8136…4A2B`](https://sepolia.etherscan.io/address/0x813618A31d98273D96488d9A0Bd7D0Acf4F44A2B) / [`0x63c2…8F1B`](https://sepolia.etherscan.io/address/0x63c2DC415C996020DD6294d4C968eC81ACc18F1B) |
 | Register `midacontext.eth` with registry and resolver | [tx](https://sepolia.etherscan.io/tx/0xed798563e303f81a356a961a6c728f49963680600b854b1806b5cc11dee8f605) |
-| Issue `lantern.midacontext.eth` (live dealer) | [tx](https://sepolia.etherscan.io/tx/0xb87e51d481a25c07fe1018cf0d6cab3c126a483e2293047a3b9cd8504cd1c40b) |
-| Issue `oldmill.midacontext.eth` | [tx](https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692) |
-| Revoke `oldmill.midacontext.eth` | [tx](https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51) |
+| Create `dealers.midacontext.eth` | [tx](https://sepolia.etherscan.io/tx/0x4cfa40dd517f5903969b271cbb54f21683a93cc353fd652297bb4d3c5044d20c) |
+| Issue `lantern.dealers.midacontext.eth` (live dealer, signed by the everyday key) | [tx](https://sepolia.etherscan.io/tx/0x7416bcf22d780556c9f818afcf22e96105bd3dc286ae6a8385cabd38b90a9f11) |
+| Issue, then revoke `oldmill.dealers.midacontext.eth` | [issue](https://sepolia.etherscan.io/tx/0x9dbcfa6cfe65b1990b3f5ae745996b98d2f20a2d7215016ebb838108e584ac61), [revoke](https://sepolia.etherscan.io/tx/0xbe87a8624f711d78a854ee1f8bbc1f0e32b9648b44eb2609887c0e3697243667) |
+| Remove the everyday key's rights on the top registry | [tx](https://sepolia.etherscan.io/tx/0x342ba588ca7fb112c03d6be31eac302e227a244ed912f154f83677fe9df7cbf5) |
 
-`midacontext.eth` is also registered on mainnet ([tx](https://etherscan.io/tx/0x5e7917aa32365d0fd4e39cd5d66c6381f095578d1aad1136466f60c6576b17ba)). The dealer registry is on Sepolia only for now.
+Until 4 December the dealers were names directly under `midacontext.eth` (`lantern.midacontext.eth`). The 240 test runs used that layout. They moved into their own list so the everyday key could be taken off the top registry.
+
+`midacontext.eth` is also registered on mainnet ([tx](https://etherscan.io/tx/0x5e7917aa32365d0fd4e39cd5d66c6381f095578d1aad1136466f60c6576b17ba)). The lists are on Sepolia only for now.
 
 ## Run it
 
@@ -73,15 +79,17 @@ python3 tests/run.py report
 To run the brand's side yourself, put a funded Sepolia key in `.env` as `BRAND_OWNER_KEY=0x...` (the wallet also needs about 1 test USDC to buy a `.eth` name), delete `ens/brand.json`, then:
 
 ```bash
-node ens/setup.mjs brand yourbrand            # registers yourbrand.eth with its own registry
-node ens/setup.mjs issue dealer1 0xDealerAddress
-node ens/setup.mjs revoke dealer1
+node ens/setup.mjs brand yourbrand             # registers yourbrand.eth with its own top registry
+node ens/setup.mjs list dealers                # a list: dealers.yourbrand.eth, with its own registry
+node ens/setup.mjs default dealers.yourbrand.eth
+node ens/setup.mjs grant-ops                   # give OPS_ADDRESS in .env issue + revoke rights inside that list only
+node ens/setup.mjs issue dealer1 0xDealerAddress --as ops
+node ens/setup.mjs revoke dealer1 --as ops
 node ens/setup.mjs list repair                 # a second claim list: repair.yourbrand.eth
-node ens/setup.mjs grant-ops                   # give OPS_ADDRESS in .env issue + revoke rights only
-node ens/setup.mjs issue fixwell 0xAddr --list repair.yourbrand.eth --as ops
-node ens/setup.mjs harden                      # move the brand's own record to an admin-only resolver
+node ens/setup.mjs harden                      # move the brand's own records to an admin-only resolver
 node ens/setup.mjs halt --list repair.yourbrand.eth      # stop switch; `resume` restores it
 node ens/setup.mjs status
+node security/sentinel.mjs                     # compare the lists with ens/expected-names.json; exit 1 on any difference
 ```
 
 A name is payable one hour after it is issued (`minAgeSeconds` in `ens/brand.json`).
@@ -102,12 +110,14 @@ The demo page is one 16 KB file with no dependencies: [demo/index.html](demo/ind
 - Payments in the tests are simulated. The ENS check in arm 3 ran live on Sepolia for every payment attempt.
 - The check stops the money. It does not stop the model being fooled: both models still chose the fake dealer every time.
 - After a refusal the agent sometimes gives up (3 of 40 for Sonnet, 9 of 40 for Muse). The refusal message does not yet point to the brand's listed dealers.
-- A fake dealer issued with a stolen everyday key becomes payable after the one-hour waiting period unless someone revokes it first. Nothing watches new registrations yet.
+- A fake dealer issued with a stolen everyday key becomes payable after the one-hour waiting period unless someone revokes it first. The sentinel raises the alert; a person still has to act on it. It runs on GitHub's schedule, which can start runs late, and it reads the same free endpoints as the check.
 - The check and the payment are two steps, so a payment sent on an answer from one block earlier still goes.
 - Payouts are on-chain addresses only. Off-chain payouts are not built.
 - The check lists dealer names from event logs. An RPC endpoint that has dropped old logs makes the check refuse everyone, which fails safe but blocks real dealers. The default endpoint was found to drop logs after about 2.8 days; the check now reads from two free endpoints that keep them. They are still free public services.
 - The brand's own name expires (17 Jan 2027 on Sepolia). If it lapses, every check refuses everyone. Nothing renews it automatically.
-- The everyday key can halt or restore a sub-list by re-registering its label, and can block a real dealer. Neither moves money to a thief.
+- The everyday key can block a real dealer by revoking its name or scrambling its record. That loses sales; it does not move money to a thief.
+- Two independent reviews found and published more than this list: [first](evidence/2026-12-04-review.md) ([response](evidence/2026-12-04-review-response.md)), [second](evidence/2026-12-04-review-2.md) ([response](evidence/2026-12-04-review-2-response.md)). The second broke the sentinel three ways; those are fixed, and its fixes were re-run by me, not by a third reviewer.
+- Of the free endpoints, only one is expected to keep serving the full event history. Set `RPC_URL` to your own for anything real.
 - The brand must hold the roles that let it revoke names. That is the point of the design, and it means dealers trust the brand's admin key. Here that key is a single test key, not a multisig.
 
 ## Prior work and AI use

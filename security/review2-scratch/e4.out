@@ -1,0 +1,10 @@
+  [tx ok] setup: admin removes stale lantern.midacontext.eth (clean baseline) (success, block 12268669)
+  sentinel, clean: exit 0: all as approved
+  [tx ok] everyday key issues constructor.dealers -> thief (success, block 12268670)
+  [tx ok] everyday key sets its address record (success, block 12268671)
+  sentinel right after issue: exit 2: sentinel could not read the chain: Address "function Object() { [native code] }" is invalid.
+  check.mjs thief now: {"code":1,"listed":false,"name":null,"reason":"constructor.dealers.midacontext.eth: it was issued 5 seconds ago. A name is payable 3600 seconds after it is issued"}
+  sentinel one hour later: exit 2: sentinel could not read the chain: Address "function Object() { [native code] }" is invalid.
+  check.mjs thief one hour later: {"code":0,"listed":true,"name":"constructor.dealers.midacontext.eth"}
+  check.mjs lantern: {"code":0,"listed":true,"name":"lantern.dealers.midacontext.eth"}
+  page thief: {"listed":true,"name":"constructor.dealers.midacontext.eth"}

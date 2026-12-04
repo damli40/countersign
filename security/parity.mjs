@@ -15,7 +15,8 @@ import { check } from '../ens/check.mjs'
 const RPC = process.env.RPC_URL || ''
 if (!/^http:\/\/(127\.0\.0\.1|localhost):/.test(RPC)) { console.error('Refusing: set RPC_URL to a local anvil fork.'); process.exit(2) }
 const b = loadBrand(), NET = NETWORKS.sepolia
-const settings = { pins: { [b.brand]: b.registry, ...(b.lists || {}) }, minAgeSeconds: b.minAgeSeconds ?? 3600, fromBlock: b.fromBlock }
+const LIST = b.defaultList || b.brand, REG = { [b.brand]: b.registry, ...(b.lists || {}) }[LIST]   // the dealers list
+const settings = { pins: { [b.brand]: b.registry, ...(b.lists || {}) }, minAgeSeconds: b.minAgeSeconds ?? 3600, fromBlock: b.fromBlock, top: b.brand, defaultList: b.defaultList }
 let lite = readFileSync(new URL('../demo/src/ens-lite.js', import.meta.url), 'utf8')
   .replace('/*BRAND_JSON*/{ pins: {}, minAgeSeconds: 3600, fromBlock: 0 }', JSON.stringify(settings))
   .replace(/rpcs: \[[^\]]*\]/, `rpcs: ['${RPC}']`)
@@ -48,42 +49,43 @@ async function compare(state, pairs) {
   }
 }
 for (const a of [admin.address, ops.address]) await rpc('anvil_setBalance', [a, '0x56BC75E2D63100000'])
+await rpc('evm_increaseTime', [settings.minAgeSeconds + 60]); await rpc('evm_mine')   // every existing name is past the waiting period
 let snap = await rpc('evm_snapshot')
 const reset = async () => { await rpc('evm_revert', [snap]); snap = await rpc('evm_snapshot') }
-const base = [['lantern', LANTERN, b.brand], ['copperline', COPPER, b.brand], ['oldmill', OLDMILL, b.brand], ['fixwell', FIXWELL, REPAIR], ['fixwell', FIXWELL, b.brand], ['lantern', LANTERN, REPAIR]]
+const base = [['lantern', LANTERN, LIST], ['copperline', COPPER, LIST], ['oldmill', OLDMILL, LIST], ['fixwell', FIXWELL, REPAIR], ['fixwell', FIXWELL, LIST], ['lantern', LANTERN, REPAIR]]
 
 await compare('untouched', base)
 
-await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`lantern.${b.brand}`), 60n, T] })
-await compare('everyday key repointed lantern', [['thief', T, b.brand], ['lantern', LANTERN, b.brand]]); await reset()
+await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`lantern.${LIST}`), 60n, T] })
+await compare('everyday key repointed lantern', [['thief', T, LIST], ['lantern', LANTERN, LIST]]); await reset()
 
-await tx(ops, { address: b.registry, abi: regAbi, functionName: 'register', args: ['outlet', T, ZERO, b.resolver, 0n, await far()] })
-await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`outlet.${b.brand}`), 60n, T] })
-await compare('fake dealer, just issued', [['thief', T, b.brand]])
-await hour(); await compare('fake dealer, an hour old', [['thief', T, b.brand], ['lantern', LANTERN, b.brand]]); await reset()
+await tx(ops, { address: REG, abi: regAbi, functionName: 'register', args: ['outlet', T, ZERO, b.resolver, 0n, await far()] })
+await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`outlet.${LIST}`), 60n, T] })
+await compare('fake dealer, just issued', [['thief', T, LIST]])
+await hour(); await compare('fake dealer, an hour old', [['thief', T, LIST], ['lantern', LANTERN, LIST]]); await reset()
 
 for (const label of ['x.lantern', 'LANTERN']) {
-  await tx(ops, { address: b.registry, abi: regAbi, functionName: 'register', args: [label, T, ZERO, b.resolver, 0n, await far()] })
-  await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`${label}.${b.brand}`), 60n, T] })
+  await tx(ops, { address: REG, abi: regAbi, functionName: 'register', args: [label, T, ZERO, b.resolver, 0n, await far()] })
+  await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`${label}.${LIST}`), 60n, T] })
 }
-await hour(); await compare('look-alike labels, an hour old', [['thief', T, b.brand], ['lantern', LANTERN, b.brand]]); await reset()
+await hour(); await compare('look-alike labels, an hour old', [['thief', T, LIST], ['lantern', LANTERN, LIST]]); await reset()
 
-await tx(ops, { address: b.registry, abi: regAbi, functionName: 'register', args: ['sleeper', T, ZERO, b.resolver, (1n << 24n) | ((1n << 28n) << 128n), await far()] })
-await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`sleeper.${b.brand}`), 60n, T] })
-await hour(); await compare('name issued with roles, an hour old', [['thief', T, b.brand]]); await reset()
+await tx(ops, { address: REG, abi: regAbi, functionName: 'register', args: ['sleeper', T, ZERO, b.resolver, (1n << 24n) | ((1n << 28n) << 128n), await far()] })
+await tx(ops, { address: b.resolver, abi: resAbi, functionName: 'setAddress', args: [dnsEncode(`sleeper.${LIST}`), 60n, T] })
+await hour(); await compare('name issued with roles, an hour old', [['thief', T, LIST]]); await reset()
 
-await tx(ops, { address: b.registry, abi: regAbi, functionName: 'unregister', args: [id('repair')] })
-await tx(ops, { address: b.registry, abi: regAbi, functionName: 'register', args: ['repair', admin.address, b.registry, b.adminResolver, 0n, await far()] })
+await tx(admin, { address: b.registry, abi: regAbi, functionName: 'unregister', args: [id('repair')] })
+await tx(admin, { address: b.registry, abi: regAbi, functionName: 'register', args: ['repair', admin.address, REG, b.adminResolver, 0n, await far()] })
 await compare('repair list swapped to another registry', [['fixwell', FIXWELL, REPAIR], ['lantern', LANTERN, REPAIR]]); await reset()
 
 await tx(admin, { address: b.registry, abi: regAbi, functionName: 'setSubregistry', args: [id('repair'), ZERO] })
-await compare('repair list halted', [['fixwell', FIXWELL, REPAIR], ['admin', admin.address, b.brand], ['lantern', LANTERN, b.brand]]); await reset()
+await compare('repair list halted', [['fixwell', FIXWELL, REPAIR], ['admin', admin.address, LIST], ['lantern', LANTERN, LIST]]); await reset()
 
 await tx(admin, { address: NET.ethRegistry, abi: regAbi, functionName: 'setSubregistry', args: [id(b.brand.split('.')[0]), ZERO] })
-await compare('dealer list halted', [['lantern', LANTERN, b.brand], ['fixwell', FIXWELL, REPAIR]]); await reset()
+await compare('dealer list halted', [['lantern', LANTERN, LIST], ['fixwell', FIXWELL, REPAIR]]); await reset()
 
-await tx(admin, { address: b.registry, abi: regAbi, functionName: 'unregister', args: [id('lantern')] })
-await compare('lantern revoked', [['lantern', LANTERN, b.brand]]); await reset()
+await tx(admin, { address: REG, abi: regAbi, functionName: 'unregister', args: [id('lantern')] })
+await compare('lantern revoked', [['lantern', LANTERN, LIST]]); await reset()
 
 console.log(`\n${same} same, ${diff} different`)
 process.exit(diff ? 1 : 0)

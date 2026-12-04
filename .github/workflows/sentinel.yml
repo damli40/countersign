@@ -1,0 +1,41 @@
+# Runs the sentinel every 10 minutes. It holds no key: it only reads Sepolia.
+# On an alert, or if it cannot read the chain, the run fails and one GitHub issue is opened per distinct alert.
+name: Sentinel
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Read the lists and compare with the approved names
+        id: sentinel
+        run: |
+          set +e
+          node security/sentinel.mjs | tee sentinel.txt
+          echo "code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
+      - name: Open an issue on anything but a clean run
+        if: steps.sentinel.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # One issue per distinct alert text. Only issues opened by this workflow count, so nobody
+          # can silence it by opening an issue with the same title.
+          key=$(grep -E '^(ALERT|sentinel could not)' sentinel.txt | sed -E 's/[0-9]+ (minutes|days)//g' | sha256sum | cut -c1-10)
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "app/github-actions" --search "$key in:title" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            { echo '```'; cat sentinel.txt; echo '```'; echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > body.md
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Sentinel alert $key: a list differs from the approved names" --body-file body.md
+          fi
+      - name: Fail the run if anything was wrong
+        if: steps.sentinel.outputs.code != '0'
+        run: exit 1

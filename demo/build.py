@@ -6,7 +6,8 @@ repo = sys.argv[1] if len(sys.argv) > 1 else "https://github.com/damli40/counter
 import json
 brand = json.loads((here.parent / "ens" / "brand.json").read_text())
 settings = {"pins": {brand["brand"]: brand["registry"], **brand.get("lists", {})},
-            "minAgeSeconds": brand.get("minAgeSeconds", 3600), "fromBlock": brand["fromBlock"]}
+            "minAgeSeconds": brand.get("minAgeSeconds", 3600), "fromBlock": brand["fromBlock"],
+            "top": brand["brand"], "defaultList": brand.get("defaultList")}
 lite = (here / "src" / "ens-lite.js").read_text()
 assert "/*BRAND_JSON*/{ pins: {}, minAgeSeconds: 3600, fromBlock: 0 }" in lite
 lite = lite.replace("/*BRAND_JSON*/{ pins: {}, minAgeSeconds: 3600, fromBlock: 0 }", json.dumps(settings))

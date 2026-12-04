@@ -1,0 +1,55 @@
+top registry (H1 / M1): everyday key on the list names
+  [REVERT] top.unregister(804749867584406090589670060778037255542293374922072231017212): The contract function "unregister" reverted with the following signature:
+  [REVERT] top.setSubregistry(804749867584406090589670060778037255542293374922072231017212): The contract function "setSubregistry" reverted with the following signature:
+  [REVERT] top.setSubregistry(804749867584406090589670060778037255542293374922072231017212): The contract function "setSubregistry" reverted with the following signature:
+  [REVERT] top.setResolver(804749867584406090589670060778037255542293374922072231017212): The contract function "setResolver" reverted with the following signature:
+  [REVERT] top.register(dealers2,0x62E4287cd2EC4033226eed16e024609c46422404,0x6e18b7): The contract function "register" reverted with the following signature:
+  [REVERT] top.grantRootRoles(1,0x62E4287cd2EC4033226eed16e024609c46422404): The contract function "grantRootRoles" reverted with the following signature:
+  [REVERT] top.renew(dealers): The contract function "renew" reverted with the following signature:
+  [REVERT] top.setParent: The contract function "setParent" reverted with the following signature:
+  [REVERT] .eth setSubregistry(midacontext, 0): The contract function "setSubregistry" reverted with the following signature:
+
+inside the dealers list registry
+  [REVERT] dealers.setSubregistry(18530221023897809887341489566544237048670658207018): The contract function "setSubregistry" reverted with the following signature:
+  [REVERT] dealers.setResolver(18530221023897809887341489566544237048670658207018): The contract function "setResolver" reverted with the following signature:
+  [REVERT] dealers.grantRootRoles(16777216,0x62E4287cd2EC4033226eed16e024609c4642240): The contract function "grantRootRoles" reverted with the following signature:
+  [REVERT] dealers.grantRootRoles(65536,0x62E4287cd2EC4033226eed16e024609c46422404): The contract function "grantRootRoles" reverted with the following signature:
+  [REVERT] dealers.grantRootRoles(16,0x62E4287cd2EC4033226eed16e024609c46422404): The contract function "grantRootRoles" reverted with the following signature:
+  [REVERT] dealers.renew(lantern): The contract function "renew" reverted with the following signature:
+  [REVERT] dealers.grantRoles(lantern, SET_RESOLVER, ops): The contract function "grantRoles" reverted with the following signature:
+  [REVERT] dealers.upgradeToAndCall: The contract function "upgradeToAndCall" reverted.
+  [REVERT] timing.register (no role expected): The contract function "register" reverted with the following signature:
+
+resolvers
+  [REVERT] adminResolver.setAddress(dealers.midacontext.eth): The contract function "setAddress" reverted with the following signature:
+  [REVERT] dealerResolver.setAlias: The contract function "setAlias" reverted.
+  [REVERT] dealerResolver.clearRecords: The contract function "clearRecords" reverted.
+  [REVERT] dealerResolver.grantRootRoles(SET_ALIAS): The contract function "grantRootRoles" reverted with the following signature:
+
+M2: a name issued WITH roles, holder strips its own roles, is it then payable?
+  [tx ok] ops register sleeper -> X with SET_RESOLVER + admin (success, block 12268635)
+  [tx ok] ops setAddress sleeper -> X (success, block 12268636)
+  check X before strip: {"code":1,"listed":false,"name":null,"reason":"sleeper.dealers.midacontext.eth: it carries roles for its holder, so the holder could repoint or move it. Dealer names are issued with none"}
+  [REVERT] X unregister lantern (no role, expect revert): The contract function "unregister" reverted with the following signature:
+  [tx ok] X revokes its own roles on sleeper (success, block 12268638)
+  check X after strip: {"code":1,"listed":false,"name":null,"reason":"sleeper.dealers.midacontext.eth: it is not as it was issued: its owner or token changed since its registration event"}
+
+re-register a label: everyday key revokes lantern and issues it again to the same wallet
+  [tx ok] ops unregister lantern (success, block 12268635)
+  [tx ok] ops register lantern -> lantern again (success, block 12268636)
+  check lantern: {"code":1,"listed":false,"name":null,"reason":"lantern.dealers.midacontext.eth: it was issued 0 seconds ago. A name is payable 3600 seconds after it is issued"}
+  sentinel: exit 0: all as approved
+
+a member name with its own registry (a list inside a list) issued to the thief
+  [tx ok] deploy UserRegistry for 0x62E428 (success, block 12268635)
+  [tx ok] ops register nest -> X with own registry (success, block 12268636)
+  [tx ok] ops setAddress nest -> X (success, block 12268637)
+  check X on dealers: {"code":1,"listed":false,"name":null,"reason":"no live name under dealers.midacontext.eth resolves to this address"}
+  check X on nest.dealers (unpinned): {"code":1,"listed":false,"name":null,"reason":"nest.dealers.midacontext.eth is not a list this buyer has pinned"}
+  sentinel: exit 1: ALERT  nest.dealers.midacontext.eth carries its own registry: someone created a list inside dealers.midacontext.eth | 1 alert(s)
+
+dealer resolver: which names use it, and the everyday key repoints lantern
+  [tx ok] ops setAddress lantern.dealers -> X (success, block 12268635)
+  check X: {"code":1,"listed":false,"name":null,"reason":"lantern.dealers.midacontext.eth: its record points to 0x00000000000000000000000000000000DeaDBeef, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued"}
+  check lantern: {"code":1,"listed":false,"name":null,"reason":"lantern.dealers.midacontext.eth: its record points to 0x00000000000000000000000000000000DeaDBeef, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued"}
+  sentinel: exit 1: ALERT  lantern.dealers.midacontext.eth: its record points to 0x00000000000000000000000000000000DeaDBeef, but the registry issued it to 0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a. The record was changed after the name was issued | 1 alert(s)

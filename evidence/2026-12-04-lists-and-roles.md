@@ -1,5 +1,7 @@
 # Any claim, and two keys: live on Sepolia, 4 Dec 2026
 
+> Layout changed later on 4 December: dealers moved to `dealers.midacontext.eth` and the everyday key lost its roles on the top registry. The limits at the bottom of this file about that key are out of date. See [2026-12-04-hardening.md](2026-12-04-hardening.md).
+
 ## A second claim list
 The check asks one question of any list: does a live name under it resolve to this address? A list is an ENS name
 with its own ENSv2 registry. The brand's dealers are in `midacontext.eth`. A second list, `repair.midacontext.eth`

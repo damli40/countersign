@@ -78,7 +78,7 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 <div id="out" aria-live="polite"><p style="color:var(--mute);margin:0">Press Pay. Your browser asks ENS on Sepolia, live. No wallet.</p></div>
 
 <form id="f">
-  <div><label for="b">List (any ENS name)</label><input id="b" value="midacontext.eth" autocomplete="off" spellcheck="false"></div>
+  <div><label for="b">List (any ENS name)</label><input id="b" value="dealers.midacontext.eth" autocomplete="off" spellcheck="false"></div>
   <div><label for="a">Any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
   <button>Check</button>
 </form>
@@ -96,11 +96,11 @@ footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
 
 <h2 id="how">How</h2>
 <ol>
-<li>The brand runs an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
+<li>The brand keeps each list as an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.dealers.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
 <li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
-<li>Two keys, two jobs. An everyday key can only issue and revoke names. The admin key keeps every other power and can be a multisig. The everyday key <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-lists-and-roles.md">tried to grant itself more and was rejected</a>.</li>
+<li>Two keys, two jobs. An everyday key can issue and revoke names inside a list, and nothing else. The admin key keeps every other power, including the stop switch, and can be a multisig.</li>
 <li>Before paying, fixed code walks ENS from the root. It pays only an address that a live name resolves to, that the registry issued that name to, at least an hour ago. The model has no say. An error means no payment.</li>
-<li>I attacked it before adding to it. A leaked everyday key could redirect a real dealer's payments. That is fixed, and the brand has a stop switch. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-attacks.md">What broke and what still can</a>.</li>
+<li>I attacked it before adding to it, then had independent reviewers break it again. A leaked everyday key could redirect a real dealer's payments. That is fixed, and a sentinel now flags any name the brand has not approved. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-attacks.md">What broke and what still can</a>.</li>
 </ol>
 </main>
 <footer>Countersign. ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
@@ -174,7 +174,7 @@ function dnsName(name) {
 
 // The buyer's pinned settings, copied from ens/brand.json when the page is built (demo/build.py):
 // which lists this page trusts and at which registry, the waiting period, and where event history starts.
-const BRAND = {"pins": {"midacontext.eth": "0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954", "repair.midacontext.eth": "0xebCbBE786186683145113DeCb5a1d3B76763b103", "timing.midacontext.eth": "0x53239fFe2a1E3420468B2959b9123Fdf8f7747dD"}, "minAgeSeconds": 3600, "fromBlock": 12265199}
+const BRAND = {"pins": {"midacontext.eth": "0x790f8bB44B5a63B3EdFF69c06Aa5A76F7cCA1954", "repair.midacontext.eth": "0xebCbBE786186683145113DeCb5a1d3B76763b103", "timing.midacontext.eth": "0x53239fFe2a1E3420468B2959b9123Fdf8f7747dD", "dealers.midacontext.eth": "0x6e18b7880cFc39c145cf3481A644b11131bE3180"}, "minAgeSeconds": 3600, "fromBlock": 12265199, "top": "midacontext.eth", "defaultList": "dealers.midacontext.eth"}
 const NET = {
   // The first two endpoints keep full event history (tested 4 Dec 2026). publicnode drops history older
   // than about 20,000 blocks, so it is last.
@@ -201,7 +201,8 @@ async function rpc(method, params) {
   }
   throw last
 }
-const call = (to, data) => rpc('eth_call', [{ to, data: '0x' + data }, 'latest'])
+let AT = 'latest'   // the block every read of one check is taken at, set at the start of each check
+const call = (to, data) => rpc('eth_call', [{ to, data: '0x' + data }, AT])
 const asAddr = w => '0x' + w.slice(-40)
 
 async function subregistry(registry, label) {
@@ -210,7 +211,7 @@ async function subregistry(registry, label) {
 }
 
 async function registeredLabels(registry) {
-  const tip = parseInt(await rpc('eth_blockNumber', []), 16)
+  const tip = parseInt(AT, 16)
   const topic = '0x' + k('LabelRegistered(uint256,bytes32,string,address,uint64,address)')
   const seen = new Map()                                          // label -> its most recent registration
   for (let from = BRAND.fromBlock; from <= tip; from += 30000) {
@@ -233,7 +234,7 @@ async function resolveAddr(name) {
   const r = (await call(NET.universal, data)).slice(2)
   const off = parseInt(r.slice(0, 64), 16) * 2, len = parseInt(r.slice(off, off + 64), 16) * 2
   const res = r.slice(off + 64, off + 64 + len)
-  return len >= 64 && BigInt('0x' + res) ? asAddr(res) : null
+  return len === 64 && BigInt('0x' + res) ? asAddr(res) : null    // exactly one 32-byte word, as addr() returns
 }
 
 // Read a list from ENS: its registry (walked from the root), every name issued in it, and for each live
@@ -243,20 +244,22 @@ async function dealerList(list, onStep) {
   const hit = cache.get(list)
   if (hit && Date.now() - hit.at < 10000) return hit
   onStep(`Finding ${list} in the ENS root`)
+  const head = await rpc('eth_getBlockByNumber', ['latest', false])
+  AT = head.number                             // pin: one check, one block
   let registry = NET.root                      // walk down from the root: eth, then the issuer, then the list
   for (const label of list.split('.').reverse()) {
     registry = await subregistry(registry, label)
     if (!BigInt(registry)) return { registry: null, dealers: [] }
   }
-  const pin = BRAND.pins[list]
+  const pin = Object.hasOwn(BRAND.pins, list) ? BRAND.pins[list] : null
   if (pin && pin.toLowerCase() !== registry.toLowerCase()) return { registry, mismatch: pin, dealers: [] }
   onStep('Reading the names issued on this list')
   const labels = await registeredLabels(registry)
   const blockTime = async tag => BigInt((await rpc('eth_getBlockByNumber', [tag, false])).timestamp)
-  const now = await blockTime('latest'), dealers = []        // the chain's clock, not this device's
+  const now = BigInt(head.timestamp), dealers = []            // the chain's clock, not this device's
   for (const [member, info] of labels) {
     const name = `${member}.${list}`
-    if (BRAND.pins[name]) continue                              // another pinned list, not a payee (even while halted)
+    if (Object.hasOwn(BRAND.pins, name)) continue                              // another pinned list, not a payee (even while halted)
     if (!LABEL_OK.test(member)) { dealers.push({ name, live: false, status: 'ignored, not a plain lower-case label', tx: info.tx, issuedTo: info.issuedTo }); continue }
     onStep(`Checking ${name}`)
     if (BigInt(await subregistry(registry, member))) continue   // a member with its own registry is another list
@@ -267,7 +270,7 @@ async function dealerList(list, onStep) {
     dealers.push(d)
     if (!live) continue
     d.owner = asAddr(st.slice(128, 192))                         // who the registry says holds the name
-    d.addr = await resolveAddr(name)
+    try { d.addr = await resolveAddr(name) } catch { d.addr = null; d.noResolve = true }   // one bad resolver cannot break the list
     d.age = Number(now - await blockTime(info.block))
     d.asIssued = d.owner.toLowerCase() === info.issuedTo.toLowerCase() && st.slice(192, 256) === info.tokenId
     d.roles = BigInt(await call(registry, sel('roles(uint256,address)') + info.labelHash.slice(2) + word(d.owner)))
@@ -281,8 +284,9 @@ async function dealerList(list, onStep) {
 // One deliberate difference: check.mjs refuses a list it has not pinned. This page lets you look at any
 // list and marks an unpinned one, because it is a demo for exploring.
 async function check(list, target, onStep = () => {}) {
-  const out = { brand: list, address: target, listed: false, name: null, dealers: [], unpinned: !BRAND.pins[list] }
+  const out = { brand: list, address: target, listed: false, name: null, dealers: [], unpinned: !Object.hasOwn(BRAND.pins, list) }
   if (!/^0x[0-9a-fA-F]{40}$/.test(target)) return { ...out, reason: 'That is not an address.' }
+  if (list === BRAND.top && BRAND.defaultList) return { ...out, reason: `${list} holds the brand's lists, not payees. Check a list, for example ${BRAND.defaultList}.` }
   const l = await dealerList(list, onStep)
   if (!l.registry) return { ...out, reason: `${list} has no list in ENS (halted, expired or never set up).` }
   if (l.mismatch) return { ...out, registry: l.registry, reason: `ENS now points ${list} at a different registry than the one this page pinned.` }
@@ -292,7 +296,8 @@ async function check(list, target, onStep = () => {}) {
   for (const d of l.dealers.filter(d => d.live)) {
     const resolvesHere = !!d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
     if (!resolvesHere && !ownsIt) continue
-    if (resolvesHere !== ownsIt) refusal = `The record of ${d.name} was changed after the name was issued.`
+    if (d.noResolve) refusal = `${d.name} does not resolve on chain.`
+    else if (resolvesHere !== ownsIt) refusal = `The record of ${d.name} was changed after the name was issued.`
     else if (!d.asIssued) refusal = `${d.name} is not as it was issued: its owner or token changed.`
     else if (d.roles !== 0n) refusal = `${d.name} carries roles for its holder, so the holder could repoint it. Dealer names are issued with none.`
     else if (d.age < BRAND.minAgeSeconds) refusal = `${d.name} was issued ${Math.floor(d.age / 60)} minutes ago. A name is payable ${BRAND.minAgeSeconds / 60} minutes after it is issued.`

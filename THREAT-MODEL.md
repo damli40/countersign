@@ -61,6 +61,11 @@ roles, and the default endpoint dropping event history. It also showed that the 
 transfer is stopped by a registry-wide block, not by the empty role bitmap. The review and what was done about it:
 [evidence/2026-12-04-review.md](evidence/2026-12-04-review.md), [response](evidence/2026-12-04-review-response.md).
 
+Later the same day the layout changed: dealers moved into `dealers.midacontext.eth`, the everyday key lost its roles on
+the top registry, reads were pinned to one block, and a sentinel was added. A second independent review ran on that:
+[evidence/2026-12-04-hardening.md](evidence/2026-12-04-hardening.md), [evidence/2026-12-04-review-2.md](evidence/2026-12-04-review-2.md).
+The names in the table above use the earlier layout.
+
 ## Timing questions (measured on Sepolia with block timestamps)
 
 - T1: from sending a revoke, how long until the check refuses? 10 trials.

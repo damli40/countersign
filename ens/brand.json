@@ -7,8 +7,10 @@
   "fromBlock": 12265199,
   "lists": {
     "repair.midacontext.eth": "0xebCbBE786186683145113DeCb5a1d3B76763b103",
-    "timing.midacontext.eth": "0x53239fFe2a1E3420468B2959b9123Fdf8f7747dD"
+    "timing.midacontext.eth": "0x53239fFe2a1E3420468B2959b9123Fdf8f7747dD",
+    "dealers.midacontext.eth": "0x6e18b7880cFc39c145cf3481A644b11131bE3180"
   },
   "minAgeSeconds": 3600,
-  "adminResolver": "0x63c2DC415C996020DD6294d4C968eC81ACc18F1B"
+  "adminResolver": "0x63c2DC415C996020DD6294d4C968eC81ACc18F1B",
+  "defaultList": "dealers.midacontext.eth"
 }

@@ -90,10 +90,11 @@ export const ROLE_SET_ADDR = 1n << 0n       // on the resolver: may set address 
 
 // Walk ENS from the root to the registry that holds a name's children: for "repair.midacontext.eth",
 // root -> eth -> midacontext -> repair. Returns the zero address if any step is missing.
-export async function findRegistry(pub, NET, name) {
+// blockNumber pins every step to one block, so the walk cannot mix two states of the chain.
+export async function findRegistry(pub, NET, name, blockNumber) {
   let registry = NET.rootRegistry
   for (const label of name.split('.').reverse()) {
-    registry = await pub.readContract({ address: registry, abi: regAbi, functionName: 'getSubregistry', args: [label] })
+    registry = await pub.readContract({ address: registry, abi: regAbi, functionName: 'getSubregistry', args: [label], blockNumber })
     if (registry === ZERO) return ZERO
   }
   return registry
@@ -112,12 +113,16 @@ export const rolesAbi = parseAbi(['function roles(uint256 anyId, address account
 // such as "LANTERN" or "x.lantern", which are different names that read the same to a person.
 export const LABEL_OK = /^[a-z0-9-]+$/
 
-// All LabelRegistered events of a registry, read in chunks so no endpoint's range limit is hit.
-export async function registrationLogs(pub, registry, fromBlock) {
-  const tip = await pub.getBlockNumber(), logs = []
+// All LabelRegistered events of a registry up to block `tip`, read in chunks so no endpoint's range limit is hit.
+export async function registrationLogs(pub, registry, fromBlock, tip) {
+  if (tip === undefined) tip = await pub.getBlockNumber()
+  const logs = []
   for (let from = BigInt(fromBlock); from <= tip; from += 30000n) {
     const to = from + 29999n > tip ? tip : from + 29999n
     logs.push(...await pub.getContractEvents({ address: registry, abi: regAbi, eventName: 'LabelRegistered', fromBlock: from, toBlock: to }))
   }
   return logs
 }
+
+// The lists a buyer has pinned, each with its registry: the brand's top registry and every list under it.
+export const pinsOf = b => ({ [b.brand]: b.registry, ...(b.lists || {}) })

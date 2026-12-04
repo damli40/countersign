@@ -8,12 +8,12 @@ system. Its scripts and raw output are in `security/review-scratch/`. This file 
 |---|---|---|---|
 | **H1** | With the everyday key, a thief swapped the `repair` list to its own pre-aged registry and was paid in the same block | **Fixed** | The check accepts only lists pinned in `brand.json`, and the registry ENS returns must equal the pin. The reviewer's own script now gets `registry mismatch` for the thief. Open part: the swap still refuses the real partner (no theft, lost sales) |
 | **H2** | `midacontext.eth` expired 31 Dec 2026; after the grace period a stranger could buy it and be listed on sub-lists and on the demo page | **Reduced** | Renewed to 17 Jan 2027 ([tx](https://sepolia.etherscan.io/tx/0x4578fdabceaa5bc19c9feb40e1feec2a9933392b66d32fa90017d89c3137c500)). The registry pin now covers sub-lists and the page, so a stranger's registry is refused. `setup.mjs status` prints the days left, and `renew` extends it. Nothing renews it automatically |
-| **M1** | The everyday key can undo the admin's halt of a sub-list, and halt one itself | **Open** | Not fixed. It needs list labels kept in a registry the everyday key has no roles on. The claim "only the admin can halt" is corrected to: true for the brand's own list, not for sub-lists |
+| **M1** | The everyday key can undo the admin's halt of a sub-list, and halt one itself | **Fixed** (later the same day) | Dealers moved into their own list and the everyday key's roles were removed from the top registry. Its attempts to unregister or re-register a list name now revert, on a fork and on Sepolia. See [2026-12-04-hardening.md](2026-12-04-hardening.md) |
 | **M2** | The everyday key can issue names that carry roles; the holder kept set-resolver after the key was stripped | **Fixed in the check** | The check refuses a name whose holder has any role on it, and a name whose owner or token differs from its registration event. The reviewer's "sleeper" script is now refused. The key can still create such names; they are not payable |
 | **M3** | The default endpoint drops event history after about 20,000 blocks, so every check would fail within days | **Fixed** | Measured again: publicnode refuses logs 20,000 blocks back. The check and the page now read from two endpoints that keep history (Tenderly, OnFinality) before publicnode, and read logs in chunks. Still free public endpoints; `RPC_URL` sets your own |
 | **M4** | The demo page and `check.mjs` gave different answers | **Fixed, and tested** | The page now applies the same rules in the same order, takes its pins and waiting period from `brand.json` at build time, and keeps its list for 10 seconds, not 30. `security/parity.mjs` runs both through 22 states on a fork, including the attacks above: 22 same, 0 different. One deliberate difference remains: `check.mjs` refuses an unpinned list; the page shows it with a warning |
 | **L1** | A halted sub-list's label was read as a payee of its parent | **Fixed** | Pinned list names are skipped as payees, halted or not |
-| **L2** | Reads are not pinned to one block | **Open** | Not fixed. Pinning to one block across several free endpoints made reads fail when one lagged |
+| **L2** | Reads are not pinned to one block | **Fixed** (later the same day) | Every read in one check is taken at one block number, in the check and the page. An endpoint that lacks the block fails over, then the check retries once, then refuses |
 | **L3** | Look-alike labels `x.lantern` and `LANTERN` were reported as listed | **Fixed** | Only labels of lower-case letters, digits and hyphens are considered, in the check and the page |
 | **L4** | Any list name was accepted | **Fixed in the check** | Unpinned lists are refused |
 | **L5** | An off-chain resolver could make the check fetch a URL or hang | **Fixed** | The check never follows off-chain lookups, and a check that does not answer in 60 seconds is a refusal |
@@ -30,5 +30,5 @@ system. Its scripts and raw output are in `security/review-scratch/`. This file 
 
 ## Not done
 
-- The reviewer did not re-review the fixes. The same attack scripts were re-run by the author, which is weaker than a second independent pass.
-- M1 and L2 are open.
+- The first reviewer did not re-review the fixes; a second, fresh reviewer did. The same attack scripts were re-run by the author, which is weaker than a second independent pass.
+- M1 and L2 were open when this was first written. Both are now fixed, and a second independent review ran on the result: [2026-12-04-review-2.md](2026-12-04-review-2.md).

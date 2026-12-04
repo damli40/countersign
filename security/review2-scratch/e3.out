@@ -1,0 +1,21 @@
+(a) two-word resolver, name issued to X, resolver answers (Y, X)
+  [deployed] TwoWords at 0x29ced945bb6a5acc52d2a29c7c7e8e5f84cf299d by stranger 0x000000000000000000000000000000000000bEEF
+  [tx ok] ops register twin -> X, resolver TwoWords(Y, X) (success, block 12268659)
+  check.mjs X: {"code":1,"listed":false,"name":null,"reason":"twin.dealers.midacontext.eth: its record points to 0x000000000000000000000000000000000000cafE, but the registry issued it to 0x00000000000000000000000000000000DeaDBeef. The record was changed after the name was issued"}
+  page X: {"listed":true}
+
+(b) admin halts dealers; brand name lapses; a stranger registers midacontext.eth and points it at a registry of their own
+  [tx ok] admin HALT dealers (top registry) (success, block 12268658)
+  check lantern after halt: {"code":1,"listed":false,"name":null,"reason":"dealers.midacontext.eth has no registry in ENS (halted, expired or removed)"}
+  [tx ok] admin renews lantern.dealers to 2027-12 (success, block 12268659)
+  registrar isAvailable(midacontext): true
+  [tx ok] deploy UserRegistry for 0x000000 (success, block 12268661)
+  [tx ok] stranger: dealers -> the PINNED dealers registry, in their own registry (success, block 12268662)
+  [tx ok] (registrar on the stranger's behalf) register midacontext.eth -> stranger, subregistry R (success, block 12268663)
+  check.mjs lantern on dealers: {"code":0,"listed":true,"name":"lantern.dealers.midacontext.eth"}
+  page lantern on dealers: {"listed":true}
+
+(c) page: two checks at once (dealers, then repair started while the first is mid-way). Lantern revoked between.
+  [tx ok] admin revokes lantern at block 12268658 (success, block 12268658)
+  page A (dealers, started at block N where lantern was live): {"listed":false,"reason":"This address was issued lantern.dealers.midacontext.eth, but the brand has revoked that name."}
+  page B (repair): {"listed":true}

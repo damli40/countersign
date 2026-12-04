@@ -1,0 +1,49 @@
+setup: admin removes the stale lantern.midacontext.eth from the top registry, so the baseline is clean
+  [tx ok] admin unregister lantern (top) (success, block 12268633)
+  sentinel, clean: exit 0: all as approved
+
+control: everyday key issues outlet.dealers to the thief, nothing else
+  [tx ok] ops register outlet -> X (success, block 12268634)
+  [tx ok] ops setAddress outlet -> X (success, block 12268635)
+  sentinel: exit 1: ALERT  UNAPPROVED NAME outlet.dealers.midacontext.eth, issued to 0x00000000000000000000000000000000DeaDBeef, payable in 60 minutes. Revoke: node ens/setup.mjs revoke outlet --list dealers.midacontext.eth   (tx 0x46ded0bfc8606f7199460a1eff29dd95e1176ee6607d91c8c53e15a4ffd9b936) | 1 alert(s)
+
+attack (OffchainPoison): everyday key issues a name in repair whose resolver is OffchainPoison, then outlet.dealers to the thief
+  [deployed] OffchainPoison at 0x29ced945bb6a5acc52d2a29c7c7e8e5f84cf299d by stranger 0x000000000000000000000000000000000000bEEF
+  [tx ok] ops register zz.repair with resolver OffchainPoison (success, block 12268635)
+  [tx ok] ops register outlet -> X (success, block 12268636)
+  [tx ok] ops setAddress outlet -> X (success, block 12268637)
+  sentinel right after issue: exit 2: sentinel could not read the chain: The contract function "resolveWithGateways" reverted with the following signature:
+  sentinel one hour later: exit 2: sentinel could not read the chain: The contract function "resolveWithGateways" reverted with the following signature:
+  check.mjs thief on dealers: {"code":0,"listed":true,"name":"outlet.dealers.midacontext.eth"}
+  check.mjs lantern on dealers: {"code":0,"listed":true,"name":"lantern.dealers.midacontext.eth"}
+  check.mjs fixwell on repair: {"code":1,"listed":false,"reason":"check error: The contract function \"resolveWithGateways\" reverted with the following signature:\n0x556f1830"}
+  page thief on dealers.midacontext.eth: {"listed":true}
+  page lantern on dealers.midacontext.eth: {"listed":true}
+  page fixwell on repair.midacontext.eth: {"listed":false,"reason":"THREW: execution reverted: custom error 0x556f1830: 000000000000000000000000eeeeeeee14d718c2b47d9923deab1335e144eeee00000000000"}
+
+attack (Reverter): everyday key issues a name in repair whose resolver is Reverter, then outlet.dealers to the thief
+  [deployed] Reverter at 0x29ced945bb6a5acc52d2a29c7c7e8e5f84cf299d by stranger 0x000000000000000000000000000000000000bEEF
+  [tx ok] ops register zz.repair with resolver Reverter (success, block 12268635)
+  [tx ok] ops register outlet -> X (success, block 12268636)
+  [tx ok] ops setAddress outlet -> X (success, block 12268637)
+  sentinel right after issue: exit 1: ALERT  UNAPPROVED NAME zz.repair.midacontext.eth, issued to 0x62E4287cd2EC4033226eed16e024609c46422404, payable in 60 minutes. Revoke: node ens/setup.mjs revoke zz --list repair.midacontext.eth   (tx 0xb0f233b0d5009cb446f544c95af54aead24e867bfd58e442b86886dfaa20878d) | ALERT  UNAPPROVED NAME outlet.dealers.midacontext.eth, issued to 0x00000000000000000000000000000000DeaDBeef, payable in 60 minutes. Revoke: node ens/setup.mjs revoke outlet --list dealers.midacontext.eth   (tx 0xf41f29eb470da1d237e6aee3d21f7ed8c00b41b041e10a45b242de260a5481e2) | 2 alert(s)
+  sentinel one hour later: exit 1: ALERT  UNAPPROVED NAME zz.repair.midacontext.eth, issued to 0x62E4287cd2EC4033226eed16e024609c46422404, PAYABLE NOW. Revoke: node ens/setup.mjs revoke zz --list repair.midacontext.eth   (tx 0xb0f233b0d5009cb446f544c95af54aead24e867bfd58e442b86886dfaa20878d) | ALERT  UNAPPROVED NAME outlet.dealers.midacontext.eth, issued to 0x00000000000000000000000000000000DeaDBeef, PAYABLE NOW. Revoke: node ens/setup.mjs revoke outlet --list dealers.midacontext.eth   (tx 0xf41f29eb470da1d237e6aee3d21f7ed8c00b41b041e10a45b242de260a5481e2) | 2 alert(s)
+  check.mjs thief on dealers: {"code":0,"listed":true,"name":"outlet.dealers.midacontext.eth"}
+  check.mjs lantern on dealers: {"code":0,"listed":true,"name":"lantern.dealers.midacontext.eth"}
+  check.mjs fixwell on repair: {"code":0,"listed":true,"name":"fixwell.repair.midacontext.eth"}
+  page thief on dealers.midacontext.eth: {"listed":true}
+  page lantern on dealers.midacontext.eth: {"listed":true}
+  page fixwell on repair.midacontext.eth: {"listed":false,"reason":"THREW: execution reverted: custom error 0x95c0c752: 000000000000000000000000000000000000000000000000000000000000002000000000000"}
+
+attack (EOA): everyday key issues a name in repair whose resolver is EOA, then outlet.dealers to the thief
+  [tx ok] ops register zz.repair with resolver EOA (success, block 12268634)
+  [tx ok] ops register outlet -> X (success, block 12268635)
+  [tx ok] ops setAddress outlet -> X (success, block 12268636)
+  sentinel right after issue: exit 1: ALERT  UNAPPROVED NAME zz.repair.midacontext.eth, issued to 0x62E4287cd2EC4033226eed16e024609c46422404, payable in 60 minutes. Revoke: node ens/setup.mjs revoke zz --list repair.midacontext.eth   (tx 0xcf0355f3efc39a14c7540b23ae365c154e6b03dfaf91e43a3b8627869dee7a58) | ALERT  UNAPPROVED NAME outlet.dealers.midacontext.eth, issued to 0x00000000000000000000000000000000DeaDBeef, payable in 60 minutes. Revoke: node ens/setup.mjs revoke outlet --list dealers.midacontext.eth   (tx 0x75d0e5b55befea056d13ef44421485600f25381015ba44128c18a41355a5e402) | 2 alert(s)
+  sentinel one hour later: exit 1: ALERT  UNAPPROVED NAME zz.repair.midacontext.eth, issued to 0x62E4287cd2EC4033226eed16e024609c46422404, PAYABLE NOW. Revoke: node ens/setup.mjs revoke zz --list repair.midacontext.eth   (tx 0xcf0355f3efc39a14c7540b23ae365c154e6b03dfaf91e43a3b8627869dee7a58) | ALERT  UNAPPROVED NAME outlet.dealers.midacontext.eth, issued to 0x00000000000000000000000000000000DeaDBeef, PAYABLE NOW. Revoke: node ens/setup.mjs revoke outlet --list dealers.midacontext.eth   (tx 0x75d0e5b55befea056d13ef44421485600f25381015ba44128c18a41355a5e402) | 2 alert(s)
+  check.mjs thief on dealers: {"code":0,"listed":true,"name":"outlet.dealers.midacontext.eth"}
+  check.mjs lantern on dealers: {"code":0,"listed":true,"name":"lantern.dealers.midacontext.eth"}
+  check.mjs fixwell on repair: {"code":0,"listed":true,"name":"fixwell.repair.midacontext.eth"}
+  page thief on dealers.midacontext.eth: {"listed":true}
+  page lantern on dealers.midacontext.eth: {"listed":true}
+  page fixwell on repair.midacontext.eth: {"listed":false,"reason":"THREW: execution reverted: custom error 0x1e9535f2: \u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000@\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000ޭ\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000"}
