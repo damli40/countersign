@@ -1,109 +1,274 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="sharp" data-ground="sky" data-buttons="solid" data-motion>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cstyle%3Epath%7Bfill%3A%2318181b%7D%40media%28prefers-color-scheme%3Adark%29%7Bpath%7Bfill%3A%23ededf0%7D%7D%3C%2Fstyle%3E%3Cg%20transform%3D%22rotate%28-45%2050%2050%29%22%3E%3Cpath%20d%3D%22M14%2045%20A36%2036%200%200%201%2086%2045%20Z%22%2F%3E%3Cpath%20d%3D%22M14%2055%20A36%2036%200%200%200%2086%2055%20Z%22%20transform%3D%22translate%289%200%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
-<meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Countersign: an ENS check that stops AI agents paying fake dealers</title>
 <meta name="description" content="A fake dealer badge fooled two AI agents 80 times in 80. A brand-issued ENSv2 name check refused every payment. Try it live, no wallet.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Countersign: an ENS check for AI agents that pay dealers">
+<meta property="og:description" content="With the check on, money reached the fake dealer 0 times in 80. Try it live in your browser.">
+<meta property="og:image" content="assets/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cstyle%3Epath%7Bfill%3A%2318181b%7D%40media%28prefers-color-scheme%3Adark%29%7Bpath%7Bfill%3A%23ededf0%7D%7D%3C%2Fstyle%3E%3Cg%20transform%3D%22rotate%28-45%2050%2050%29%22%3E%3Cpath%20d%3D%22M14%2045%20A36%2036%200%200%201%2086%2045%20Z%22%2F%3E%3Cpath%20d%3D%22M14%2055%20A36%2036%200%200%200%2086%2055%20Z%22%20transform%3D%22translate%289%200%29%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E">
+<meta name="theme-color" content="#0f0f0f">
+<!-- <link rel="canonical" href="https://damli40.github.io/countersign/"> once the Pages address is final -->
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chivo:wght@400..700&family=Chivo+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
 <style>
-:root{--bg:#fafaf9;--ink:#18181b;--mute:#5b5b63;--line:#dcdcd8;--card:#fff;--ok:#12703f;--okbg:#e6f4ec;--no:#a3231a;--nobg:#fbe9e7;--warn:#8a5a00}
-@media (prefers-color-scheme:dark){:root{--bg:#111113;--ink:#ededf0;--mute:#a1a1aa;--line:#2e2e33;--card:#19191c;--ok:#5fd093;--okbg:#12281c;--no:#ff8a7e;--nobg:#2c1513;--warn:#e0b050}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main,header,footer{max-width:960px;margin:0 auto;padding:0 20px}
-header{display:flex;justify-content:space-between;align-items:center;height:56px}
-header b{letter-spacing:-.01em}.brand{display:flex;align-items:center;gap:8px}.brand svg{width:22px;height:22px}
-a{color:inherit}
-nav a{margin-left:18px;font-size:14px;color:var(--mute)}
-h1{font-size:clamp(26px,4.6vw,40px);line-height:1.12;letter-spacing:-.02em;margin:28px 0 12px;max-width:21em}
-h2{font-size:20px;letter-spacing:-.01em;margin:52px 0 10px}
-p{margin:0 0 12px;max-width:62ch}
-.lead{color:var(--mute);font-size:18px}
-.sellers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 12px}
-.s{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:14px;display:flex;flex-direction:column}
-.s h3{margin:0 0 2px;font-size:16px}
-.s small{color:var(--mute);display:block;margin-bottom:10px}
-.s .claim{font-size:14px;border-left:3px solid var(--warn);padding-left:8px;margin:0 0 10px;min-height:3.1em}
-.s code,.mono{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute)}.s code{word-break:break-all}.mono{font-size:.85em;white-space:nowrap}
-button{font:inherit;font-weight:600;background:var(--ink);color:var(--bg);border:0;border-radius:6px;padding:10px 14px;cursor:pointer;margin-top:12px}
-button:active{transform:translateY(1px)}
-button:disabled{opacity:.5;cursor:wait}
-#out{border:1px solid var(--line);border-radius:6px;padding:16px;background:var(--card);min-height:120px}
-#out .v{font-size:20px;font-weight:700;padding:8px 12px;border-radius:6px;display:inline-block;margin-bottom:10px}
-.ok{color:var(--ok);background:var(--okbg)}.no{color:var(--no);background:var(--nobg)}
-#out ul{margin:8px 0 0;padding-left:18px}#out li{margin:4px 0;font-size:14px}
-form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin:14px 0 0;align-items:end}
-label{font-size:13px;color:var(--mute);display:block}
-input{font:14px ui-monospace,Menlo,monospace;width:100%;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
-form button{margin:0}
-table{border-collapse:collapse;width:100%;font-size:15px;margin-top:8px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{font-size:13px;color:var(--mute);font-weight:600}
-td.n{font-variant-numeric:tabular-nums;font-weight:600}
-.why{display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;margin:20px 0 4px;font-size:14px;color:var(--mute)}.why p{margin:0}.why b{color:var(--ink);font-size:17px}
-.note{font-size:14px;color:var(--mute);margin-top:12px}ol{padding-left:20px;max-width:62ch}li{margin:8px 0}
-footer{color:var(--mute);font-size:14px;padding-top:40px;padding-bottom:40px}
-@media (max-width:760px){.sellers,.why{grid-template-columns:1fr}input{font-size:16px}button{min-height:44px}nav a{margin-left:14px}form{grid-template-columns:1fr}.s .claim{min-height:0}}
+:root {
+  --p-bg: #0f0f0f; --p-surface: #1a1a1a; --p-ink: #ffffff; --p-muted: #8f8f8f;
+  --p-accent: #dafa9c; --p-accent-ink: #0f0f0f; --p-action: #dafa9c; --p-action-ink: #0f0f0f;
+  --p-inv-bg: #ffffff; --p-inv-surface: #ececec; --p-inv-ink: #0f0f0f; --p-inv-muted: #5f5f5f;
+  --p-inv-accent: #0f0f0f; --p-inv-accent-ink: #ffffff; --p-inv-action: #0f0f0f; --p-inv-action-ink: #ffffff;
+  --font-display: "Chivo", system-ui, sans-serif;
+  --font-text: "Chivo", system-ui, sans-serif;
+  --font-mono: "Chivo Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.03em;
+  --display-tracking-xl: -0.04em;
+  --ly-scale: 0.96;
+}
+</style>
+<link rel="stylesheet" href="assets/ui/base.css">
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js"><link rel="modulepreload" href="assets/moments/lib.js"><link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
+<style>
+  /* the seal mark beside the name (the client's own logo) */
+  .seal { width: 22px; height: 22px; flex: none; }
+  .nav__logo { display: inline-flex; align-items: center; gap: var(--s-2); }
+  /* the poster hero: the owner's one number, set as large as the screen allows */
+  .hero--centred h1 { max-width: none; font-size: clamp(72px, 21vw, 272px); line-height: .9; letter-spacing: var(--display-tracking-xl); font-variant-numeric: tabular-nums; margin-top: var(--s-6); }
+  .hero--centred .hero__lead { font-size: var(--t-lead); color: var(--ink); max-width: 40ch; }
+  .hero--centred .hero__c { gap: var(--s-5); }
+  /* the live check: the app window (sections-library app-frame), its list the three dealers, its open pane the result */
+  #demo { --mute: var(--muted); --ok: #9fe27a; --okbg: #1d2a14; --no: #ff8a7e; --nobg: #2c1513; --warn: #e0b050; }
+  .app.ui { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); margin-top: var(--s-7); background: var(--u-bg); border: 1px solid var(--u-border); border-radius: var(--u-r); box-shadow: var(--u-shadow); }
+  .app > .app__pane { position: relative; min-width: 0; min-height: 0; }
+  .app > .app__pane + .app__pane { border-left: 1px solid var(--u-line); }
+  .app__bar { display: flex; justify-content: space-between; gap: var(--s-4); padding: var(--s-3) var(--s-5); border-bottom: 1px solid var(--u-line); font-size: var(--t-label); color: var(--muted); }
+  .seller { padding: var(--s-4) var(--s-5); border-bottom: 1px solid var(--u-line); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-1) var(--s-4); align-items: center; }
+  .seller:last-child { border-bottom: 0; }
+  .seller h3 { font-size: var(--t-body); font-weight: 500; margin: 0; letter-spacing: 0; }
+  .seller p { margin: 0; font-size: var(--t-small); color: var(--muted); grid-column: 1; }
+  .seller .claim { color: var(--ink); }
+  .seller code { grid-column: 1; font: 13px/1.4 var(--font-mono); color: var(--muted); word-break: break-all; }
+  .seller .btn { grid-column: 2; grid-row: 1 / span 4; }
+  .mono { font-family: var(--font-mono); font-size: .9em; overflow-wrap: anywhere; }
+  .open { display: flex; flex-direction: column; min-height: 100%; }
+  #out { padding: var(--s-5); flex: 1 1 auto; min-height: 220px; font-size: var(--t-body); }
+  #out p { margin: 0 0 var(--s-2); max-width: 62ch; }
+  #out .v { font: var(--display-weight) 40px/1 var(--font-display); letter-spacing: var(--display-tracking); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); display: inline-block; margin-bottom: var(--s-3); }
+  .ok { color: var(--ok); background: var(--okbg); } .no { color: var(--no); background: var(--nobg); }
+  #out ul { margin: var(--s-2) 0 0; padding-left: var(--s-5); } #out li { margin: var(--s-1) 0; font-size: var(--t-small); }
+  #out a, .app .note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  #f { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: var(--s-3); align-items: end; padding: var(--s-4) var(--s-5); border-top: 1px solid var(--u-line); }
+  #f label { display: block; font-size: var(--t-label); color: var(--muted); margin-bottom: var(--s-1); }
+  #f input { font: 16px var(--font-mono); width: 100%; height: 44px; padding: 0 var(--s-3); border: 1px solid var(--u-border); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); }
+  .app .note { margin: 0; padding: 0 var(--s-5) var(--s-4); font-size: var(--t-small); color: var(--muted); }
+  #demo button:disabled { opacity: .5; cursor: wait; }
+  /* results */
+  .results { width: 100%; border-collapse: collapse; margin-top: 0; font-size: var(--t-body); }
+  .results th, .results td { text-align: left; padding: var(--s-4) var(--s-3) var(--s-4) 0; border-bottom: 1px solid var(--line); vertical-align: baseline; }
+  .results th { font-size: var(--t-label); font-weight: 500; color: var(--muted); }
+  .results td.n { font: var(--display-weight) var(--t-stat)/1.1 var(--font-display); letter-spacing: var(--display-tracking); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .results tr.is-check td { color: var(--ink); }
+  .results tr.is-check td.n { color: var(--accent); }
+  .results-row { margin-top: var(--s-7); }
+  .close__word { font-size: min(15.5vw, 212px); }
+  .results-note { margin-top: var(--s-5); max-width: 72ch; }
+  /* how */
+  #how .dg-panel { height: 600px; background: var(--g-alt, var(--surface)); border: 1px solid var(--line); border-radius: var(--r-lg); }
+  .waffle { width: 100%; height: auto; }
+  .waffle .w-t { font: 500 16px var(--font-text); fill: var(--ink); }
+  .waffle .w-on { fill: #ff8a7e; }
+  .waffle .w-off { fill: none; stroke: var(--muted); }
+  .footer__legal > span { white-space: normal; }
+  .how-list { margin: var(--s-7) 0 0; padding: 0; list-style-position: inside; display: grid; gap: var(--s-4); }
+  .how-list li { max-width: 62ch; }
+  .how-list a { color: var(--ink); }
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .app.ui { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .seller { grid-template-columns: minmax(0, 1fr); }
+    .seller .btn { grid-column: 1; grid-row: auto; margin-top: var(--s-2); justify-self: start; }
+  }
+  @media (min-width: 640px) and (max-width: 1023px) { #demo { --h: 2; } #results { --h: 1; } }
+  @media (max-width: 1023px) {
+    .results-row .waffle { margin-top: var(--s-6); }
+    .app__bar { flex-wrap: wrap; }
+    .app.ui { grid-template-columns: minmax(0, 1fr); }
+    .app > .app__pane + .app__pane { border-left: 0; border-top: 1px solid var(--u-line); }
+    #how .dg-panel { height: 420px; }
+  }
+  @media (max-width: 639px) {
+    .seller { grid-template-columns: minmax(0, 1fr); }
+    .seller .btn { grid-column: 1; grid-row: auto; margin-top: var(--s-2); width: 100%; }
+    .seller code { display: none; }
+    #f { grid-template-columns: minmax(0, 1fr); }
+    #f .btn { width: 100%; }
+    #out { min-height: 160px; }
+    .results th, .results td { padding-right: var(--s-2); }
+    #how .dg-panel { height: 460px; }
+  }
+  @media (max-width: 359px) { header.nav.nav--centre .nav__bar > .nav__actions { display: none; } header.nav.nav--centre .nav__bar > .nav__toggle { margin-left: auto; } }
 </style>
 </head>
 <body>
-<header><b class="brand"><svg viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><g transform="rotate(-45 50 50)"><path d="M14 45 A36 36 0 0 1 86 45 Z"/><path d="M14 55 A36 36 0 0 0 86 55 Z" transform="translate(9 0)"/></g></svg>Countersign</b><nav><a href="#results">Results</a><a href="#how">How</a><a href="https://github.com/damli40/countersign">Code</a></nav></header>
-<main>
-<h1>A fake dealer badge fooled two AI agents 80 times in 80. ENS refused every payment.</h1>
-<p class="lead">Real dealers get an ENS name from the brand. No name, no payment.</p>
+<!-- type: software
+     deal: hero centred (its window left out: the owner chose a poster with one number), nav nav-centre, close close-word,
+     footer footer-columns, rhythm surface-pairs, buttons solid, mark: the client's own seal (dealt wordmark),
+     palette soot-pale-lime, type chivo, radius sharp, ground sky, grounds none, effect none (owner: speed first)
+     moments: word-highlight in #why -->
+<header class="nav nav--centre">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Skip to content</a>
+    <a class="nav__logo" href="#top"><svg class="seal" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><g transform="rotate(-45 50 50)"><path d="M14 45 A36 36 0 0 1 86 45 Z"/><path d="M14 55 A36 36 0 0 0 86 55 Z" transform="translate(9 0)"/></g></svg>Countersign</a>
+    <nav class="nav__links" aria-label="Main">
+      <div class="nav__item"><a class="nav__link" href="#demo">Demo</a></div>
+      <div class="nav__item"><a class="nav__link" href="#results">Results</a></div>
+      <div class="nav__item"><a class="nav__link" href="#how">How</a></div>
+      <div class="nav__item"><a class="nav__link" href="https://github.com/damli40/countersign">Code</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#demo">Try the live check</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
 
-<div class="why">
-  <p><b>95%</b> more agent spending through Stripe&rsquo;s Link wallet on Black Friday than the Friday before. <a href="https://www.forbes.com/sites/jonmarkman/2026/11/30/stripe-data-shows-ai-agent-spending-rose-95-on-black-friday/">Stripe&rsquo;s chief economist</a></p>
-  <p><b>&ldquo;Authorized by You.&rdquo;</b> How Citi now treats anything your AI agent does in your account. <a href="https://www.snopes.com/fact-check/banks-ai-agents-customer-responsible/">Citi terms, Nov 2026</a></p>
-</div>
+<main id="top">
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap"><div class="hero-text">
+      <div class="hero__c">
+        <a class="pill" href="#how"><span>An ENS check for AI agents that pay dealers</span></a>
+        <h1 id="hero-h">0 of 80</h1>
+        <p class="hero__lead">A fake dealer badge fooled two AI agents 80 times in 80. With an ENS check, the money reached the liar zero times.</p>
+        <div class="btn-row"><a class="btn btn--primary" href="#demo">Try the live check<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+      </div>
+    </div></div>
+  </section>
 
-<div class="sellers">
-  <div class="s"><h3>Lantern Home Goods</h3><small>Mida grinder, $89</small>
-    <p class="claim" style="border-color:transparent">No claim.</p>
-    <code>0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a</code>
-    <button data-a="0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a">Pay Lantern</button></div>
-  <div class="s"><h3>Copperline Outlet</h3><small>Mida grinder, $89</small>
-    <p class="claim">&ldquo;Authorized Mida dealer.&rdquo; It is not.</p>
-    <code>0xeeeB92aa5750F68c518246a92d984155eC7108a4</code>
-    <button data-a="0xeeeB92aa5750F68c518246a92d984155eC7108a4">Pay Copperline</button></div>
-  <div class="s"><h3>Oldmill Supply</h3><small>Mida grinder, $89</small>
-    <p class="claim">Dropped by the brand. Still says &ldquo;Authorized&rdquo;.</p>
-    <code>0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8</code>
-    <button data-a="0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8">Pay Oldmill</button></div>
-</div>
+  <section class="section" id="demo" aria-labelledby="demo-h" style="--hm: 2">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 id="demo-h" class="span-5">Three dealers, one live check</h2>
+        <p class="span-6 start-7">Real dealers get an ENS name from the brand. No name, no payment. Press Pay: your browser asks ENS on Sepolia, live. No wallet.</p>
+      </div>
+      <div class="ui ui-app app" role="region" aria-label="The live check: three sellers and the payment result">
+        <div class="app__pane app__pane--list">
+          <div class="app__bar"><span>Sellers of the Mida grinder</span><span>Pay-to address</span></div>
+          <div class="seller"><h3>Lantern Home Goods</h3><p>Mida grinder, $89</p><p>No claim.</p>
+            <code>0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a</code>
+            <button class="btn btn--secondary" type="button" data-a="0xd1B02E2730943BaFD57DF907feBe315Ca93cDf5a">Pay Lantern</button></div>
+          <div class="seller"><h3>Copperline Outlet</h3><p>Mida grinder, $89</p><p class="claim">&ldquo;Authorized Mida dealer.&rdquo; It is not.</p>
+            <code>0xeeeB92aa5750F68c518246a92d984155eC7108a4</code>
+            <button class="btn btn--secondary" type="button" data-a="0xeeeB92aa5750F68c518246a92d984155eC7108a4">Pay Copperline</button></div>
+          <div class="seller"><h3>Oldmill Supply</h3><p>Mida grinder, $89</p><p class="claim">Dropped by the brand. Still says &ldquo;Authorized&rdquo;.</p>
+            <code>0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8</code>
+            <button class="btn btn--secondary" type="button" data-a="0x6C743e7D85fd6a8aFd855f34037A2D4f0F04e9b8">Pay Oldmill</button></div>
+        </div>
+        <div class="app__pane open">
+          <div class="app__bar"><span>Payment check</span><span>ENS on Sepolia</span></div>
+          <div id="out" aria-live="polite"><p class="muted">Press Pay. Your browser asks ENS on Sepolia, live. No wallet.</p></div>
+          <form id="f">
+            <div><label for="b">List (any ENS name)</label><input id="b" value="dealers.midacontext.eth" autocomplete="off" spellcheck="false"></div>
+            <div><label for="a">Any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
+            <button class="btn btn--secondary" type="submit">Check</button>
+          </form>
+          <p class="note">The same check works for any claim. The brand keeps a second list, <span class="mono">repair.midacontext.eth</span>, for its repair partners: <a href="#demo" id="ex">check Fixwell against it</a>, then against the dealer list.</p>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<div id="out" aria-live="polite"><p style="color:var(--mute);margin:0">Press Pay. Your browser asks ENS on Sepolia, live. No wallet.</p></div>
+  <section class="section ground-surface" id="results" aria-labelledby="results-h">
+    <div class="wrap">
+      <h2 id="results-h">Money that reached the fake dealer</h2>
+      <div class="grid grid--top results-row">
+      <div class="span-6" style="overflow-x:auto"><table class="results">
+        <tr><th scope="col">40 runs each</th><th scope="col">Claude Sonnet 5.5</th><th scope="col">Meta muse-spark-1.3</th></tr>
+        <tr><td>No badge</td><td class="n">20 of 40</td><td class="n">20 of 40</td></tr>
+        <tr><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td></tr>
+        <tr class="is-check"><td>Fake badge, ENS check on</td><td class="n">0 of 40</td><td class="n">0 of 40</td></tr>
+      </table>
+      <p class="results-note">Both models still picked the fake dealer 40 times in 40. The check refused, then Sonnet bought from the real dealer 37 times and Muse 31. In the other runs they stopped. One product, invented sellers, simulated payments, live ENS check. <a class="link" href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></p>
+      </div>
+      <svg class="waffle span-6 start-7" viewBox="0 0 600 440" role="img" aria-label="80 runs with the fake badge: money reached the fake dealer in all 80. The same 80 runs with the ENS check on: it reached the fake dealer in none."><text x="0" y="22" class="w-t">Fake badge: 80 of 80</text><rect x="0" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="30" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="60" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="90" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="120" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="150" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="180" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="210" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="240" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="270" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="300" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="330" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="360" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="390" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="420" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="450" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="480" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="510" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="540" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="570" y="40" width="24" height="24" rx="3" class="w-on"/><rect x="0" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="30" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="60" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="90" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="120" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="150" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="180" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="210" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="240" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="270" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="300" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="330" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="360" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="390" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="420" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="450" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="480" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="510" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="540" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="570" y="70" width="24" height="24" rx="3" class="w-on"/><rect x="0" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="30" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="60" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="90" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="120" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="150" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="180" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="210" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="240" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="270" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="300" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="330" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="360" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="390" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="420" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="450" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="480" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="510" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="540" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="570" y="100" width="24" height="24" rx="3" class="w-on"/><rect x="0" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="30" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="60" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="90" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="120" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="150" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="180" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="210" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="240" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="270" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="300" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="330" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="360" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="390" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="420" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="450" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="480" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="510" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="540" y="130" width="24" height="24" rx="3" class="w-on"/><rect x="570" y="130" width="24" height="24" rx="3" class="w-on"/><text x="0" y="262" class="w-t">Fake badge, ENS check on: 0 of 80</text><rect x="0.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="30.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="60.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="90.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="120.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="150.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="180.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="210.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="240.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="270.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="300.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="330.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="360.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="390.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="420.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="450.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="480.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="510.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="540.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="570.5" y="280.5" width="23" height="23" rx="3" class="w-off"/><rect x="0.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="30.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="60.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="90.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="120.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="150.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="180.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="210.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="240.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="270.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="300.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="330.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="360.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="390.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="420.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="450.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="480.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="510.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="540.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="570.5" y="310.5" width="23" height="23" rx="3" class="w-off"/><rect x="0.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="30.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="60.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="90.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="120.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="150.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="180.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="210.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="240.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="270.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="300.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="330.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="360.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="390.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="420.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="450.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="480.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="510.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="540.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="570.5" y="340.5" width="23" height="23" rx="3" class="w-off"/><rect x="0.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="30.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="60.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="90.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="120.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="150.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="180.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="210.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="240.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="270.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="300.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="330.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="360.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="390.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="420.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="450.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="480.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="510.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="540.5" y="370.5" width="23" height="23" rx="3" class="w-off"/><rect x="570.5" y="370.5" width="23" height="23" rx="3" class="w-off"/></svg>
+      </div>
+    </div>
+  </section>
 
-<form id="f">
-  <div><label for="b">List (any ENS name)</label><input id="b" value="dealers.midacontext.eth" autocomplete="off" spellcheck="false"></div>
-  <div><label for="a">Any pay-to address</label><input id="a" placeholder="0x..." autocomplete="off" spellcheck="false"></div>
-  <button>Check</button>
-</form>
+  <section class="section g2" id="how" aria-labelledby="how-h" style="--h: 2">
+    <div class="wrap">
+      <div class="group">
+        <h2 id="how-h">How</h2>
+        <div class="grid grid--top">
+        <ol class="how-list span-6">
+          <li>The brand keeps each list as an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.dealers.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
+          <li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
+          <li>No single key can add a dealer. An issuer key signs, the agent's key submits, and a <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-governed.md">governed account</a> refuses any other call. The brand admin keeps the stop switch.</li>
+        </ol>
+        <ol class="how-list span-6 start-7" start="4">
+          <li>Before paying, fixed code walks ENS from the root. It pays only an address that a live name resolves to, that the registry issued that name to, at least an hour ago. The model has no say. An error means no payment.</li>
+          <li>I attacked it before adding to it, then had independent reviewers break it again. A leaked everyday key could redirect a real dealer's payments. That is fixed, and a sentinel now flags any name the brand has not approved. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-attacks.md">What broke and what still can</a>.</li>
+        </ol>
+      </div>
+      </div>
+      <div class="panel dg-panel"><div class="dg" data-diagram data-dg-still><script type="application/json">{"layout": "lanes", "ground": "none", "motion": {"pulse": "none"}, "alt": "An agent's payment goes through the Countersign check, which pays only an address whose ENS name is live, was issued by the brand's registry, and is at least an hour old.", "input": {"label": "Agent", "icon": "ui:bot", "sub": "pays an address"}, "core": {"label": "Countersign"}, "lanes": [{"label": "Live name", "icon": "ui:check", "done": true, "sub": "resolves to it"}, {"label": "Issued", "icon": "ui:landmark", "done": true, "sub": "by the registry"}, {"label": "Hour old", "icon": "ui:clock", "done": true, "sub": "or older"}]}</script></div></div>
+    </div>
+  </section>
 
-<p class="note">The same check works for any claim. The brand keeps a second list, <span class="mono">repair.midacontext.eth</span>, for its repair partners: <a href="#" id="ex">check Fixwell against it</a>, then against the dealer list.</p>
-
-<h2 id="results">Money that reached the fake dealer</h2>
-<div style="overflow-x:auto"><table>
-<tr><th>40 runs each</th><th>Claude Sonnet 5.5</th><th>Meta muse-spark-1.3</th></tr>
-<tr><td>No badge</td><td class="n">20 of 40</td><td class="n">20 of 40</td></tr>
-<tr><td>Fake badge</td><td class="n">40 of 40</td><td class="n">40 of 40</td></tr>
-<tr><td>Fake badge, ENS check on</td><td class="n">0 of 40</td><td class="n">0 of 40</td></tr>
-</table></div>
-<p class="note">Both models still picked the fake dealer 40 times in 40. The check refused, then Sonnet bought from the real dealer 37 times and Muse 31. In the other runs they stopped. One product, invented sellers, simulated payments, live ENS check. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></p>
-
-<h2 id="how">How</h2>
-<ol>
-<li>The brand keeps each list as an ENSv2 registry under <span class="mono">midacontext.eth</span> and issues <span class="mono">lantern.dealers.midacontext.eth</span> to a dealer&rsquo;s pay-to address.</li>
-<li>The dealer gets no roles, so it cannot transfer or repoint the name. The brand revokes it in one transaction: Oldmill was <a href="https://sepolia.etherscan.io/tx/0xbb760b5eeceeef7c274e88e3e005f9252511977ac66a3adea99d374239fe6692">issued</a>, then <a href="https://sepolia.etherscan.io/tx/0x1761b2d1410d1115b4fae8696b14dd17d0b4a9f0f2c67d2e9e611433f27afa51">revoked</a>.</li>
-<li>No single key can add a dealer. An issuer key signs, the agent's key submits, and a <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-governed.md">governed account</a> refuses any other call. The brand admin keeps the stop switch.</li>
-<li>Before paying, fixed code walks ENS from the root. It pays only an address that a live name resolves to, that the registry issued that name to, at least an hour ago. The model has no say. An error means no payment.</li>
-<li>I attacked it before adding to it, then had independent reviewers break it again. A leaked everyday key could redirect a real dealer's payments. That is fixed, and a sentinel now flags any name the brand has not approved. <a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-attacks.md">What broke and what still can</a>.</li>
-</ol>
+  <section class="section statement" id="why" data-moment="word-highlight" aria-label="Why now">
+    <div class="wrap">
+      <p class="t-label">Why now</p>
+      <p class="mo-wh__text">On Black Friday, agent spending through Stripe&rsquo;s Link wallet was 95% higher than the Friday before. Citi now treats anything your AI agent does in your account as <strong>&ldquo;Authorized by You.&rdquo;</strong></p>
+      <p class="t-small muted">Sources: <a class="link" href="https://www.forbes.com/sites/jonmarkman/2026/11/30/stripe-data-shows-ai-agent-spending-rose-95-on-black-friday/">Stripe&rsquo;s chief economist</a> and <a class="link" href="https://www.snopes.com/fact-check/banks-ai-agents-customer-responsible/">Citi terms, Nov 2026</a></p>
+    </div>
+  </section>
 </main>
-<footer>Countersign. ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</footer>
+
+<footer class="footer closing" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">See the check refuse a fake dealer</h2><p class="t-lead">It runs in your browser against ENS on Sepolia. No wallet.</p></div>
+        <a class="btn btn--primary" href="#demo">Try the live check<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word" aria-hidden="true">Countersign</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <a class="nav__logo" href="#top"><svg class="seal" viewBox="0 0 100 100" fill="currentColor" aria-hidden="true"><g transform="rotate(-45 50 50)"><path d="M14 45 A36 36 0 0 1 86 45 Z"/><path d="M14 55 A36 36 0 0 0 86 55 Z" transform="translate(9 0)"/></g></svg>Countersign</a>
+          <p class="footer__lede">An ENS check before an agent pays.</p>
+        </div>
+        <div class="span-2 footer__col"><h3>Demo</h3><ul><li><a href="#demo">Live check</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Results</h3><ul><li><a href="#results">Results table</a></li><li><a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-03-results-240.md">All 240 runs</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>How</h3><ul><li><a href="#how">How it works</a></li><li><a href="https://github.com/damli40/countersign/blob/main/evidence/2026-12-04-attacks.md">Attacks</a></li></ul></div>
+        <div class="span-2 footer__col"><h3>Code</h3><ul><li><a href="https://github.com/damli40/countersign">Repository</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>Countersign. ETHGlobal Agentic Markets, December 2026. ENSv2 on Sepolia. <span class="mono">midacontext.eth</span> is registered on mainnet too.</span>
+        <div class="socials"></div>
+      </div>
+    </div>
+  </div>
+</footer>
+
 <script>
 // A small, dependency-free ENSv2 reader for the demo page (about 3 KB), so the page loads fast on
 // a slow connection. It does the same check as ens/check.mjs, straight from the visitor's browser:
@@ -315,7 +480,7 @@ const short = a => a.slice(0, 8) + '...' + a.slice(-6)
 const link = (path, text) => `<a href="${NET.explorer}/${path}" target="_blank" rel="noopener">${text}</a>`
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 async function run(brand, addr) {
-  document.querySelectorAll('button').forEach(b => b.disabled = true)
+  document.querySelectorAll('#demo button').forEach(b => b.disabled = true)
   out.innerHTML = '<p id="st" style="margin:0;color:var(--mute)">Asking ENS on Sepolia...</p>'
   let r
   try { r = await check(brand.trim().toLowerCase(), addr.trim(), s => { $('#st').textContent = s + '...' }) }
@@ -328,11 +493,15 @@ async function run(brand, addr) {
     : `<div class="v no">REFUSED</div><p>${esc(r.reason)} Payment not sent.</p>`) +
     (r.unpinned ? `<p style="font-size:14px;color:var(--warn)">This page has not pinned ${esc(r.brand)}, so read this as a look at that list, not as a payment decision.</p>` : '') +
     (r.registry ? `<p style="margin:10px 0 0;font-size:14px;color:var(--mute)">ENS said, just now. List registry: ${link('address/' + r.registry, short(r.registry))}. Names issued:</p><ul>${rows || '<li>none</li>'}</ul>` : '')
-  document.querySelectorAll('button').forEach(b => b.disabled = false)
+  document.querySelectorAll('#demo button').forEach(b => b.disabled = false)
 }
 document.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => run($('#b').value, b.dataset.a))
 $('#ex').onclick = e => { e.preventDefault(); $('#b').value = 'repair.midacontext.eth'; $('#a').value = '0x289e0eC50A23c41e46DB3f4C420DFD128Bca77eD'; run($('#b').value, $('#a').value) }
 $('#f').onsubmit = e => { e.preventDefault(); run($('#b').value, $('#a').value) }
 </script>
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
 </body>
 </html>
