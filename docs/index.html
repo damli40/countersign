@@ -123,6 +123,23 @@
     #how .dg-panel { height: 460px; }
   }
   @media (max-width: 359px) { header.nav.nav--centre .nav__bar > .nav__actions { display: none; } header.nav.nav--centre .nav__bar > .nav__toggle { margin-left: auto; } }
+  /* Owner's fixes, 5 Dec: these three blocks size to what they hold, so no screen-tall empty gaps. */
+  #how, #why, footer.closing { min-height: 0 !important; height: auto !important; }
+  #how > .wrap, #why > .wrap, footer.closing > .wrap { min-height: 0 !important; height: auto !important; display: block !important; }
+  #how .group { min-height: 0 !important; height: auto !important; }
+  #how .dg-panel { margin-top: var(--s-7); }
+  #why { padding-bottom: var(--s-7) !important; }
+  #why > .wrap > * + * { margin-top: var(--s-5); }
+  footer.closing { padding-top: var(--s-8, 96px) !important; }
+  /* The big closing word: room for the g's tail, nothing clipped. */
+  .close__word { line-height: 1.12 !important; overflow: visible !important; padding-bottom: .06em; }
+  .closing__cta { min-height: 0 !important; height: auto !important; }
+  /* The list field shows the whole default name; each address sits on its own full-width line. */
+  #f { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .seller code { grid-column: 1 / -1; }
+  .seller .btn { grid-row: 1 / span 3; }
+  /* On a phone the diagram's labels do not fit its boxes, so the numbered steps carry the section alone. */
+  @media (max-width: 639px) { #how .dg-panel { display: none; } }
 </style>
 </head>
 <body>
