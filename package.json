@@ -1,7 +1,7 @@
 {
   "name": "countersign",
   "version": "1.0.0",
-  "description": "ENSv2 dealer names that make an AI agent refuse to pay fake dealers",
+  "description": "An ENS check that stops shopping AI agents paying the bad dealers",
   "main": "index.js",
   "directories": {
     "test": "tests"

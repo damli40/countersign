@@ -1,6 +1,8 @@
 # Countersign
 
-**An AI shopping agent cannot tell a real dealer from a seller who types "Authorized dealer" on its own page. Countersign lets the brand say who its dealers are with ENSv2 names, and makes the agent's payment code refuse everyone else.**
+**An ENS check that stops shopping AI agents paying the bad dealers.**
+
+An AI shopping agent cannot tell a real dealer from a seller who types "Authorized dealer" on its own page. Countersign lets the brand say who its dealers are with ENSv2 names, and makes the agent's payment code refuse everyone else.
 
 A countersignature is the second sign-off a payment needs before money moves. Here the brand's ENS names are that second sign-off for an AI agent.
 
