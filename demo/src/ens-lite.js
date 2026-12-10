@@ -73,7 +73,6 @@ const NET = {
   // than about 20,000 blocks, so it is last.
   rpcs: ['https://sepolia.gateway.tenderly.co', 'https://eth-sepolia.api.onfinality.io/public', 'https://ethereum-sepolia-rpc.publicnode.com'],
   root: '0xb458d6a3a77919449d03e7a6903c26827c1ec43f',            // ENSv2 RootRegistry, Sepolia
-  universal: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',       // ENS Universal Resolver
   explorer: 'https://sepolia.etherscan.io',
 }
 const LABEL_OK = /^[a-z0-9-]+$/                                   // plain lower-case labels only: no look-alikes
@@ -120,14 +119,26 @@ async function registeredLabels(registry) {
   return seen
 }
 
-async function resolveAddr(name) {
+// Resolve a name through the resolver its own (pinned) registry names for it, as ens/check.mjs does, not through
+// the ENS Universal Resolver. No resolver, a revert, an off-chain answer or anything but one address: throws.
+async function resolveAddr(registry, member, name) {
+  const resolver = asAddr(await call(registry, sel('getResolver(string)') + word(32) + bytesArg(hex(enc.encode(member)))))
+  if (!BigInt(resolver)) throw new Error('no resolver')
   const inner = sel('addr(bytes32)') + namehash(name)
+  let extended = false
+  try { extended = BigInt(await call(resolver, sel('supportsInterface(bytes4)') + '9061b923' + '0'.repeat(56))) === 1n } catch {}
+  if (!extended) {                                                // an older resolver that answers addr(node) directly
+    const w = (await call(resolver, inner)).slice(2)
+    if (!/^0{24}[0-9a-f]{40}$/i.test(w)) throw new Error('not one address')
+    return BigInt('0x' + w) ? asAddr(w) : null
+  }
   const data = sel('resolve(bytes,bytes)') + word(64) + word(64 + 32 + pad(dnsName(name)).length / 2)
     + bytesArg(dnsName(name)) + bytesArg(inner)
-  const r = (await call(NET.universal, data)).slice(2)
+  const r = (await call(resolver, data)).slice(2)
   const off = parseInt(r.slice(0, 64), 16) * 2, len = parseInt(r.slice(off, off + 64), 16) * 2
   const res = r.slice(off + 64, off + 64 + len)
-  return len === 64 && BigInt('0x' + res) ? asAddr(res) : null    // exactly one 32-byte word, as addr() returns
+  if (len !== 64 || !/^0{24}[0-9a-f]{40}$/i.test(res)) throw new Error('not one address')   // exactly one address word
+  return BigInt('0x' + res) ? asAddr(res) : null
 }
 
 // Read a list from ENS: its registry (walked from the root), every name issued in it, and for each live
@@ -163,7 +174,7 @@ async function dealerList(list, onStep) {
     dealers.push(d)
     if (!live) continue
     d.owner = asAddr(st.slice(128, 192))                         // who the registry says holds the name
-    try { d.addr = await resolveAddr(name) } catch { d.addr = null; d.noResolve = true }   // one bad resolver cannot break the list
+    try { d.addr = await resolveAddr(registry, member, name) } catch { d.addr = null; d.noResolve = true }   // one bad resolver cannot break the list
     d.age = Number(now - await blockTime(info.block))
     d.asIssued = d.owner.toLowerCase() === info.issuedTo.toLowerCase() && st.slice(192, 256) === info.tokenId
     d.roles = BigInt(await call(registry, sel('roles(uint256,address)') + info.labelHash.slice(2) + word(d.owner)))
@@ -190,6 +201,7 @@ async function check(list, target, onStep = () => {}) {
     const resolvesHere = !!d.addr && d.addr.toLowerCase() === t, ownsIt = d.owner.toLowerCase() === t
     if (!resolvesHere && !ownsIt) continue
     if (d.noResolve) refusal = `${d.name} does not resolve on chain.`
+    else if (!d.addr) refusal = `${d.name} has no address record on its resolver.`
     else if (resolvesHere !== ownsIt) refusal = `The record of ${d.name} was changed after the name was issued.`
     else if (!d.asIssued) refusal = `${d.name} is not as it was issued: its owner or token changed.`
     else if (d.roles !== 0n) refusal = `${d.name} carries roles for its holder, so the holder could repoint it. Dealer names are issued with none.`

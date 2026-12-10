@@ -3,7 +3,7 @@
 // written by setup.mjs, so the check has no hard-coded brand, registry or dealer.
 import { readFileSync, existsSync } from 'node:fs'
 import { sepolia, mainnet } from 'viem/chains'
-import { http, fallback } from 'viem'
+import { http, fallback, custom, ExecutionRevertedError } from 'viem'
 
 export const NETWORKS = {
   sepolia: {
@@ -105,7 +105,36 @@ export async function findRegistry(pub, NET, name, blockNumber) {
 export const DEFAULT_MIN_AGE_SECONDS = 3600
 
 // Reading transport: RPC_URL if set (a local fork, or your own endpoint), else the read endpoints in order.
-export const readTransport = NET => process.env.RPC_URL || !NET.readRpcs ? http(NET.rpc) : fallback(NET.readRpcs.map(u => http(u)))
+// Public endpoints drop requests, and one that has not yet seen the pinned block answers "header not found".
+// viem retries only some of those errors and the fallback gives up after one pass over the endpoints, so every
+// read gets READ_ROUNDS passes over all endpoints, with a growing pause between them. A contract revert is an
+// answer from the chain, not a dropped request, so it is never retried. A read that fails every round still
+// throws: the check refuses and the sentinel alerts.
+export const READ_ROUNDS = 4, READ_PAUSE_MS = 1500
+export const isChainAnswer = err => !!err?.walk?.(e => e?.code === 3 || ExecutionRevertedError.nodeMessage.test(e?.message || '') ||
+  ExecutionRevertedError.nodeMessage.test(e?.details || ''))
+export const withRetryRounds = (inner, rounds = READ_ROUNDS, pause = READ_PAUSE_MS) => opts => {
+  const t = inner(opts)
+  return custom({ async request(args) {
+    for (let round = 1; ; round++) {
+      try { return await t.request(args) }
+      catch (err) {
+        if (round >= rounds || isChainAnswer(err)) throw err
+        await new Promise(r => setTimeout(r, pause * round))
+      }
+    }
+  } }, { key: 'rounds', name: 'Read with retry rounds', retryCount: 0 })(opts)
+}
+export const readTransport = NET => withRetryRounds(process.env.RPC_URL || !NET.readRpcs ? http(NET.rpc) : fallback(NET.readRpcs.map(u => http(u))))
+
+// ENSIP-10: resolve(name, data) answers a resolver query (here addr) for a DNS-encoded name. The dealer resolver
+// on Sepolia answers only this way (supportsInterface 0x9061b923 is true; a direct addr(bytes32) reverts).
+export const EXTENDED_RESOLVER = '0x9061b923'
+export const resolverAbi = parseAbi([
+  'function resolve(bytes name, bytes data) view returns (bytes)',
+  'function addr(bytes32 node) view returns (address)',
+  'function supportsInterface(bytes4 interfaceId) view returns (bool)',
+])
 
 export const rolesAbi = parseAbi(['function roles(uint256 anyId, address account) view returns (uint256)'])
 

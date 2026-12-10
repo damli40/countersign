@@ -30,7 +30,9 @@ jobs:
         run: |
           # One issue per distinct alert text. Only issues opened by this workflow count, so nobody
           # can silence it by opening an issue with the same title.
-          key=$(grep -E '^(ALERT|sentinel could not)' sentinel.txt | sed -E 's/[0-9]+ (minutes|days)//g' | sha256sum | cut -c1-10)
+          # A read error's wording varies from run to run, so only "which list could not be read" goes into the key.
+          key=$(grep -E '^(ALERT|sentinel could not)' sentinel.txt | sed -E 's/[0-9]+ (minutes|days)//g' \
+            | sed -E 's/^(ALERT  COULD NOT READ [^:]+:|sentinel could not read the chain:).*/\1/' | sha256sum | cut -c1-10)
           open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --author "app/github-actions" --search "$key in:title" --json number --jq length)
           if [ "$open" = "0" ]; then
             { echo '```'; cat sentinel.txt; echo '```'; echo; echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; } > body.md

@@ -10,7 +10,7 @@
 //
 // Listed means all of:
 //   1. a name <member>.<list> is REGISTERED and unexpired in the pinned registry (chain clock);
-//   2. ENS resolves it (Universal Resolver, from the root down) to exactly this address, and the
+//   2. the resolver that the pinned registry names for it resolves it to exactly this address, and the
 //      registry records this same address as the name's owner, as it did when the name was issued;
 //   3. the name carries no roles, so its holder cannot repoint or move it;
 //   4. the name is older than the waiting period.
@@ -18,12 +18,36 @@
 // Resolving the name is not enough: a revoked name can still resolve if its old record remains.
 // Anything else is refused, including any lookup error: when in doubt, do not pay.
 // Exit code 0 = listed, 1 = not listed. Prints one JSON object.
-import { createPublicClient, keccak256, toHex, getAddress, isAddress } from 'viem'
+import { createPublicClient, keccak256, toHex, getAddress, isAddress, namehash, encodeFunctionData } from 'viem'
 import { NETWORKS, STATUS, loadBrand, regAbi, rolesAbi, findRegistry, ZERO, DEFAULT_MIN_AGE_SECONDS,
-  LABEL_OK, readTransport, registrationLogs, pinsOf } from './config.mjs'
+  LABEL_OK, readTransport, registrationLogs, pinsOf, resolverAbi, EXTENDED_RESOLVER, dnsEncode, isChainAnswer } from './config.mjs'
 
 export const client = b => createPublicClient({ chain: NETWORKS[b.network].chain, transport: readTransport(NETWORKS[b.network]),
   ccipRead: false })   // ccipRead off: the check never fetches a URL named by a resolver
+
+// Resolve <member>.<list> through the resolver that the pinned registry itself names for it, at the pinned block.
+// Not the ENS Universal Resolver: that is a contract ENS can change (on Sepolia, around 7 Dec 2026, it began
+// returning nothing for every name here while our registries were unchanged), and the registry this check has
+// already held against the pin is the authority. Stricter than the Universal Resolver in one way: a name with
+// no resolver of its own is unpayable, it does not borrow a parent's resolver. Any revert, an off-chain answer
+// (ccipRead is off, so no URL is fetched) or an answer that is not exactly one address throws, and the caller
+// marks only this one name unpayable. Returns null when the record is empty.
+export async function resolveInRegistry(pub, registry, member, name, blockNumber) {
+  const resolver = await pub.readContract({ address: registry, abi: regAbi, functionName: 'getResolver', args: [member], blockNumber })
+  if (getAddress(resolver) === ZERO) throw new Error('the pinned registry names no resolver for it')
+  const node = namehash(name)
+  const extended = await pub.readContract({ address: resolver, abi: resolverAbi, functionName: 'supportsInterface',
+    args: [EXTENDED_RESOLVER], blockNumber }).catch(err => { if (isChainAnswer(err)) return false; throw err }) === true
+  if (!extended) {                                                 // an older resolver that answers addr(node) directly
+    const a = await pub.readContract({ address: resolver, abi: resolverAbi, functionName: 'addr', args: [node], blockNumber })
+    return getAddress(a) === ZERO ? null : getAddress(a)
+  }
+  const data = encodeFunctionData({ abi: resolverAbi, functionName: 'addr', args: [node] })
+  const r = await pub.readContract({ address: resolver, abi: resolverAbi, functionName: 'resolve', args: [dnsEncode(name), data], blockNumber })
+  if (!/^0x0{24}[0-9a-fA-F]{40}$/.test(r)) throw new Error(`its resolver answered ${r.slice(0, 20)}${r.length > 20 ? '…' : ''}, not one address`)
+  const a = getAddress('0x' + r.slice(26))
+  return a === ZERO ? null : a
+}
 
 // Read one pinned list at one block: its registry (walked from the ENS root and held against the pin) and
 // every name issued in it, with what the rules need. Used by the check and by the sentinel.
@@ -57,7 +81,7 @@ export async function readList(pub, b, list, head) {
       e.kind = 'unpinned list'; continue }                        // a name with its own registry is a list, never a payee
     // One name's resolver must not be able to break the check for the whole list: a resolver that reverts,
     // answers off chain or returns junk makes that one name unpayable, nothing more.
-    try { e.resolves_to = await pub.getEnsAddress({ name, blockNumber, strict: false }) }
+    try { e.resolves_to = await resolveInRegistry(pub, registry, member, name, blockNumber) }
     catch (err) { e.resolves_to = null; e.resolve_error = String(err.shortMessage || err.message).split('\n')[0].slice(0, 120) }
     e.age_seconds = Number(head.timestamp - (await pub.getBlock({ blockNumber: log.blockNumber })).timestamp)
     // The name must be exactly as it was issued: same owner and same token as in its registration event.
@@ -65,6 +89,7 @@ export async function readList(pub, b, list, head) {
     e.holder_roles = (await pub.readContract({ address: registry, abi: rolesAbi, functionName: 'roles', args: [id, s.latestOwner], blockNumber })).toString()
     const bound = !!e.resolves_to && getAddress(e.resolves_to) === getAddress(s.latestOwner)
     e.problem = e.resolve_error ? `it does not resolve on chain (${e.resolve_error})`
+      : !e.resolves_to ? `its resolver has no address record for it, so it cannot be matched to the address the registry issued it to (${s.latestOwner})`
       : !bound ? `its record points to ${e.resolves_to}, but the registry issued it to ${s.latestOwner}. The record was changed after the name was issued`
       : !e.as_issued ? 'it is not as it was issued: its owner or token changed since its registration event'
       : e.holder_roles !== '0' ? 'it carries roles for its holder, so the holder could repoint or move it. Dealer names are issued with none'
